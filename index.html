@@ -30,6 +30,18 @@
 
         /* カメラ切り替えボタン */
         .camera-switch-btn { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.6); color: white; border: 2px solid #fff; border-radius: 50%; width: 50px; height: 50px; font-size: 1.5rem; display: flex; justify-content: center; align-items: center; z-index: 10; cursor: pointer; }
+
+        /* カメラ自動復帰失敗時の手動再開ボタン */
+        #camera-resume-btn {
+            position: absolute; inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff; border: none;
+            font-size: 1.1rem; font-weight: 900;
+            display: none; flex-direction: column;
+            justify-content: center; align-items: center;
+            gap: 8px; z-index: 15; cursor: pointer;
+            text-align: center; padding: 12px;
+        }
         
         /* 製品名パネル */
         .info-panel { margin: 4px 10px; padding: 8px 10px; background: rgba(255,255,255,0.3); border-radius: 15px; border: 4px solid #fff; text-align: center; flex-shrink: 0; }
@@ -103,6 +115,7 @@
         .irep-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
         .irep-row label { font-weight: bold; font-size: 1rem; white-space: nowrap; }
         .irep-row select, .irep-row input { flex: 1; max-width: 240px; padding: 10px 12px; font-size: 1.25rem; font-weight: 900; border: 2px solid #007bff; border-radius: 10px; text-align: center; }
+        .irep-readonly-val { flex: 1; max-width: 240px; padding: 10px 12px; font-size: 1.35rem; font-weight: 900; border: 2px solid #cbd5e1; border-radius: 10px; background: #f1f5f9; color: #1e293b; text-align: center; box-sizing: border-box; }
         .irep-preview { background: #e8f5e9; border: 2px solid #28a745; color: #1b5e20; padding: 10px; border-radius: 10px; text-align: center; font-size: 1.15rem; font-weight: 900; margin-bottom: 10px; word-break: break-all; }
         .irep-warn { background: #fff3cd; border: 2px solid #ffc107; color: #664d03; padding: 10px; border-radius: 10px; font-size: 0.95rem; font-weight: bold; line-height: 1.4; margin-bottom: 14px; }
         .irep-warn-danger { background: #f8d7da; border: 2px solid #dc3545; color: #842029; padding: 8px 10px; border-radius: 10px; font-size: 0.95rem; font-weight: bold; margin-bottom: 10px; text-align: center; display: none; }
@@ -156,6 +169,9 @@
     </style>
 </head>
 <body>
+    <!-- iOS PWAでのバックグラウンド停止・フリーズ防止のためDOM内に常設 -->
+    <video id="camera-video" playsinline webkit-playsinline muted autoplay style="position:fixed; width:1px; height:1px; opacity:0.001; pointer-events:none; left:-10px; top:-10px;"></video>
+
     <div id="lock-overlay">
         <h1>NG 発生</h1>
         <p>確認が必要です。パスワードを入力してください。</p>
@@ -170,6 +186,10 @@
     
     <div class="video-container">
         <div class="camera-switch-btn" onclick="switchCamera()">🔄</div>
+        <button type="button" id="camera-resume-btn" onclick="manualResumeCamera()">
+            <span style="font-size:2rem;">📷</span>
+            <span>カメラが停止しました<br>タップして再開</span>
+        </button>
         <canvas id="canvas"></canvas>
     </div>
     
@@ -200,7 +220,7 @@
         </div>
     </div>
 
-    <!-- i-Reporter反映確認モーダル -->
+    <!-- i-Reporter反映確認モーダル（数量は読み取り専用） -->
     <div id="irep-modal" class="overlay-modal">
         <div class="overlay-card">
             <h2>📤 i-Reporter 加工日報へ反映</h2>
@@ -213,11 +233,11 @@
                 <select id="irep-slot-select" onchange="onIrepSlotChange()"></select>
             </div>
             <div class="irep-row">
-                <label for="irep-count-input">良品ケース数</label>
-                <input type="number" id="irep-count-input" min="0" step="1" inputmode="numeric" oninput="updateIrepModalLink()">
+                <label>良品ケース数</label>
+                <div id="irep-count-display" class="irep-readonly-val">0 ケース</div>
             </div>
             <div style="font-size:0.8rem; color:#64748b; text-align:right; margin:-4px 0 10px;">
-                ※数を変更して反映すると、照合君のその枠の数も同じ値に揃います
+                ※数量を修正する場合は、反映後に i-Reporter 側で行ってください
             </div>
             <div class="irep-preview" id="irep-target-preview">書き込み先：前残良品ケース数 = 0</div>
             <div class="irep-warn-danger" id="irep-zero-warn"></div>
@@ -364,7 +384,7 @@ const ANALYSIS_INTERVAL = 180; // QR解析を行う間隔（ミリ秒）
 const CROP_RATIO = 0.80;       // 解析領域の比率（中央80%：端寄りでも読みやすく高精細に解析）
 const MAX_CROP_SIZE = 720;     // 解析用クロップ画像の最大一辺px
 
-const video = document.createElement("video");
+const video = document.getElementById("camera-video");
 const canvasElement = document.getElementById("canvas");
 const canvas = canvasElement.getContext("2d", { willReadFrequently: true });
 const miniCanvasElement = document.getElementById("mini-canvas");
@@ -378,6 +398,17 @@ let audioCtx;
 let isLocked = false;
 let isInterval = false;
 let currentFacingMode = "user"; // "user" または "environment"
+
+// カメラ復旧・ライフサイクル管理用
+let appStarted = false;
+let isCameraInitializing = false;
+let cameraResumeTimer = null;
+let cameraRetryTimer = null;
+let cameraRetryCount = 0;
+let lastVideoTime = -1;
+let lastFrameAdvanceAt = 0;
+let needsCameraRestartOnReturn = false;
+
 // ==========================================
 // i-Reporter 加工日報 時間帯枠定義（実機確認済み・半角）
 // ==========================================
@@ -539,45 +570,126 @@ function playBeep(type) {
     }
 }
 
-async function startApp() {
-    document.getElementById("start-overlay").style.display = "none";
-    await initCamera();
-    checkAutoMonthlyReport();
+function showCameraResumeBtn() {
+    const btn = document.getElementById("camera-resume-btn");
+    if (btn) btn.style.display = "flex";
 }
 
-async function initCamera() {
+function hideCameraResumeBtn() {
+    const btn = document.getElementById("camera-resume-btn");
+    if (btn) btn.style.display = "none";
+}
+
+function stopCamera() {
+    if (cameraRetryTimer) {
+        clearTimeout(cameraRetryTimer);
+        cameraRetryTimer = null;
+    }
     if (animFrameId) {
         cancelAnimationFrame(animFrameId);
         animFrameId = null;
     }
-    if (video.srcObject) {
-        video.srcObject.getTracks().forEach(track => track.stop());
+    const stream = video.srcObject;
+    if (stream) {
+        try {
+            stream.getTracks().forEach(track => {
+                track.onended = null;
+                track.stop();
+            });
+        } catch (e) {
+            console.log("stopCamera error:", e);
+        }
+        video.srcObject = null;
     }
+    try { video.pause(); } catch (e) {}
+}
+
+function scheduleCameraResume(delayMs = 350) {
+    if (!appStarted) return;
+    if (cameraResumeTimer) clearTimeout(cameraResumeTimer);
+    cameraResumeTimer = setTimeout(() => {
+        cameraResumeTimer = null;
+        if (appStarted && document.visibilityState === "visible") {
+            initCamera(true);
+        }
+    }, delayMs);
+}
+
+function manualResumeCamera() {
+    if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+    }
+    cameraRetryCount = 0;
+    hideCameraResumeBtn();
+    initCamera(false);
+}
+
+async function startApp() {
+    appStarted = true;
+    cameraRetryCount = 0;
+    document.getElementById("start-overlay").style.display = "none";
+    await initCamera(false);
+    checkAutoMonthlyReport();
+}
+
+async function initCamera(isAutoResume = false) {
+    if (isCameraInitializing) return;
+    if (document.visibilityState === "hidden") {
+        needsCameraRestartOnReturn = true;
+        return;
+    }
+
+    isCameraInitializing = true;
+    stopCamera();
+
     // iPad (A16) の高解像度カメラ（12MP）を活かして細かいQRを鮮明に取得
     const constraints = {
         video: {
             facingMode: currentFacingMode,
             width: { ideal: 1920 },
             height: { ideal: 1080 }
-        }
+        },
+        audio: false
     };
     try {
         const s = await navigator.mediaDevices.getUserMedia(constraints);
+
+        // 取得途中で裏へ回ってしまった場合はすぐ破棄して次の復帰時にやり直す
+        if (document.visibilityState === "hidden") {
+            s.getTracks().forEach(track => track.stop());
+            needsCameraRestartOnReturn = true;
+            return;
+        }
+
         video.srcObject = s;
-        video.setAttribute("playsinline", true);
+        video.playsInline = true;
+        video.muted = true;
+        video.setAttribute("playsinline", "");
+        video.setAttribute("webkit-playsinline", "");
+        video.setAttribute("muted", "");
         await video.play();
 
-        // 連続オートフォーカス対応カメラなら有効化（アウトカメラでの近接撮影強化）
-        try {
-            const track = s.getVideoTracks()[0];
-            if (track && typeof track.getCapabilities === "function") {
-                const caps = track.getCapabilities();
-                if (caps.focusMode && caps.focusMode.includes("continuous")) {
-                    await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+        const track = s.getVideoTracks()[0];
+        if (track) {
+            // iOSが裏でトラックを強制終了した場合の自動復旧
+            track.onended = () => {
+                if (appStarted && document.visibilityState === "visible") {
+                    scheduleCameraResume(350);
+                } else {
+                    needsCameraRestartOnReturn = true;
                 }
+            };
+            // 連続オートフォーカス対応カメラなら有効化（アウトカメラでの近接撮影強化）
+            try {
+                if (typeof track.getCapabilities === "function") {
+                    const caps = track.getCapabilities();
+                    if (caps.focusMode && caps.focusMode.includes("continuous")) {
+                        await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+                    }
+                }
+            } catch (focusErr) {
+                // 非対応端末では無視
             }
-        } catch (focusErr) {
-            // 非対応端末では無視
         }
         
         if (currentFacingMode === "user") {
@@ -587,16 +699,76 @@ async function initCamera() {
             canvasElement.classList.remove("mirror");
             miniCanvasElement.classList.remove("mirror");
         }
-        
+
+        needsCameraRestartOnReturn = false;
+        lastVideoTime = -1;
+        lastFrameAdvanceAt = Date.now();
+        hideCameraResumeBtn();
         animFrameId = requestAnimationFrame(tick);
     } catch (err) {
-        alert("カメラの起動に失敗しました: " + err);
+        console.error("カメラ起動エラー:", err);
+        if (isAutoResume && cameraRetryCount < 3 && document.visibilityState === "visible") {
+            cameraRetryCount++;
+            cameraRetryTimer = setTimeout(() => {
+                cameraRetryTimer = null;
+                initCamera(true);
+            }, 600);
+        } else if (isAutoResume) {
+            showCameraResumeBtn();
+        } else {
+            alert("カメラの起動に失敗しました: " + err);
+            showCameraResumeBtn();
+        }
+    } finally {
+        isCameraInitializing = false;
     }
 }
 
+// ホーム画面・他アプリ（i-Reporter / ショートカット等）への移動と復帰時のフリーズ対策
+document.addEventListener("visibilitychange", () => {
+    if (!appStarted) return;
+    if (document.visibilityState === "hidden") {
+        needsCameraRestartOnReturn = true;
+        if (cameraResumeTimer) {
+            clearTimeout(cameraResumeTimer);
+            cameraResumeTimer = null;
+        }
+        stopCamera();
+    } else if (document.visibilityState === "visible") {
+        scheduleCameraResume(350);
+    }
+});
+
+window.addEventListener("pagehide", () => {
+    if (!appStarted) return;
+    needsCameraRestartOnReturn = true;
+    if (cameraResumeTimer) {
+        clearTimeout(cameraResumeTimer);
+        cameraResumeTimer = null;
+    }
+    stopCamera();
+});
+
+window.addEventListener("pageshow", (e) => {
+    if (!appStarted) return;
+    if (e.persisted || needsCameraRestartOnReturn || !video.srcObject) {
+        scheduleCameraResume(350);
+    }
+});
+
+window.addEventListener("focus", () => {
+    if (!appStarted) return;
+    const stream = video.srcObject;
+    const track = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+    if (needsCameraRestartOnReturn || !track || track.readyState !== "live" || video.paused) {
+        scheduleCameraResume(350);
+    }
+});
+
 function switchCamera() {
     currentFacingMode = (currentFacingMode === "user") ? "environment" : "user";
-    initCamera();
+    cameraRetryCount = 0;
+    initCamera(false);
 }
 
 // ==========================================
@@ -632,6 +804,32 @@ function scanCenterCroppedQR() {
 
 function tick() {
     try {
+        const now = Date.now();
+
+        // フレーム停止監視（iOSでイベントを出さずに映像だけ固まった場合の自動復旧）
+        const vt = video.currentTime;
+        if (vt !== lastVideoTime) {
+            lastVideoTime = vt;
+            lastFrameAdvanceAt = now;
+            if (vt > 0) cameraRetryCount = 0;
+        } else if (
+            appStarted &&
+            document.visibilityState === "visible" &&
+            !isCameraInitializing &&
+            lastFrameAdvanceAt > 0 &&
+            (now - lastFrameAdvanceAt > 3500)
+        ) {
+            if (cameraRetryCount < 3) {
+                cameraRetryCount++;
+                lastFrameAdvanceAt = now;
+                console.log("カメラ映像停止を検知したため再起動します");
+                scheduleCameraResume(200);
+            } else {
+                lastFrameAdvanceAt = now;
+                showCameraResumeBtn();
+            }
+        }
+
         if (video.readyState === video.HAVE_ENOUGH_DATA) {
             canvasElement.width = video.videoWidth; canvasElement.height = video.videoHeight;
             canvas.drawImage(video, 0, 0, canvasElement.width, canvasElement.height);
@@ -649,7 +847,6 @@ function tick() {
                 miniCanvas.drawImage(video, sx, sy, baseSize, baseSize, 0, 0, 400, 400);
             }
 
-            const now = Date.now();
             if (now - lastAnalysisTime > ANALYSIS_INTERVAL) {
                 lastAnalysisTime = now;
                 const code = scanCenterCroppedQR();
@@ -735,7 +932,11 @@ function tick() {
     } catch (e) {
         console.error("Tick error:", e);
     } finally {
-        animFrameId = requestAnimationFrame(tick);
+        if (appStarted && video.srcObject && document.visibilityState === "visible") {
+            animFrameId = requestAnimationFrame(tick);
+        } else {
+            animFrameId = null;
+        }
     }
 }
 
@@ -991,7 +1192,7 @@ function renderSlotBar() {
         if (s.key === currentSlot) classes.push("active");
         else if (isReflected) classes.push("is-reflected");
         else if (hasUnreflected) classes.push("has-unreflected");
-        const mark = isReflected ? "✔" : (hasUnreflected ? "!" : "");
+        const mark = isReflected ? "✔" : "";
         return `<button type="button" class="${classes.join(" ")}" onclick="selectTimeSlot('${s.key}')"><span>${escapeHtml(s.key)}</span><span class="slot-cnt">${cnt}${mark}</span></button>`;
     }).join("");
 }
@@ -1037,7 +1238,7 @@ function resetCount(resetSlot = true) {
 }
 
 // ==========================================
-// i-Reporter 反映確認モーダル（setcluster:）
+// i-Reporter 反映確認モーダル（setcluster:／数量は読み取り専用）
 // ==========================================
 
 function openIReporterModal() {
@@ -1060,7 +1261,6 @@ function openIReporterModal() {
     }).join("");
     sel.value = currentSlot;
 
-    document.getElementById("irep-count-input").value = String(slotCounts[currentSlot] || 0);
     updateIrepModalLink();
     document.getElementById("irep-modal").style.display = "flex";
 }
@@ -1070,24 +1270,24 @@ function closeIReporterModal() {
 }
 
 function onIrepSlotChange() {
-    const slotKey = document.getElementById("irep-slot-select").value;
-    document.getElementById("irep-count-input").value = String(slotCounts[slotKey] || 0);
     updateIrepModalLink();
 }
 
 function updateIrepModalLink() {
     const slotKey = document.getElementById("irep-slot-select").value;
-    const rawVal = document.getElementById("irep-count-input").value.trim();
     const slotDef = TIME_SLOTS.find(s => s.key === slotKey);
+    const countDisplay = document.getElementById("irep-count-display");
     const preview = document.getElementById("irep-target-preview");
     const zeroWarn = document.getElementById("irep-zero-warn");
     const link = document.getElementById("irep-open-link");
 
-    const parsed = Number(rawVal);
-    const isValid = rawVal !== "" && Number.isInteger(parsed) && parsed >= 0;
+    const parsed = slotCounts[slotKey] || 0;
+    if (countDisplay) {
+        countDisplay.innerText = `${parsed} ケース`;
+    }
 
-    if (!slotDef || !isValid) {
-        preview.innerText = "0以上の整数を入力してください";
+    if (!slotDef) {
+        preview.innerText = "反映先の枠が不正です";
         zeroWarn.style.display = "none";
         link.href = "#";
         link.style.opacity = "0.5";
@@ -1115,13 +1315,7 @@ function handleIReporterLaunch(event) {
         return false;
     }
     const slotKey = document.getElementById("irep-slot-select").value;
-    const rawVal = document.getElementById("irep-count-input").value.trim();
-    const parsed = Number(rawVal);
-    if (rawVal === "" || !Number.isInteger(parsed) || parsed < 0) {
-        event.preventDefault();
-        alert("良品ケース数には0以上の整数を入力してください。");
-        return false;
-    }
+    const parsed = slotCounts[slotKey] || 0;
 
     const url = buildIReporterSetClusterUrl(slotKey, parsed);
     if (!url) {
@@ -1132,7 +1326,6 @@ function handleIReporterLaunch(event) {
 
     event.currentTarget.href = url;
     currentSlot = slotKey;
-    slotCounts[slotKey] = parsed;
     reflectedCounts[slotKey] = parsed;
     saveSlotState();
     updateCountDisplay();
