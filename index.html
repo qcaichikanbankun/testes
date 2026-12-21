@@ -2,162 +2,1610 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>刻印OCRテスト v4</title>
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.4/dist/tesseract.min.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>かんばん照合君呼び出し機能有</title>
+    
+    <!-- QR解析ライブラリをオンライン(CDN)から読み込む -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    
     <style>
-        body { margin: 0; background: #111; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; }
-        h1 { font-size: 1.5rem; margin-bottom: 5px; }
-        p.hint { font-size: 0.9rem; color: #ccc; margin-bottom: 15px; text-align: center; }
-        
-        .canvas-container { position: relative; width: 100%; max-width: 400px; aspect-ratio: 1/1; border: 3px solid #007bff; border-radius: 10px; overflow: hidden; margin-bottom: 20px; }
-        #canvas { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-        
-        /* ★追加：読み取りターゲット枠 */
-        .guide-box { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80%; height: 25%; border: 3px solid #ff3b30; box-sizing: border-box; box-shadow: 0 0 0 9999px rgba(0,0,0,0.5); z-index: 10; pointer-events: none; }
-        .guide-box::after { content: "この枠内に刻印を合わせる"; position: absolute; top: -25px; left: 0; width: 100%; text-align: center; color: #ff3b30; font-weight: bold; font-size: 0.9rem; }
+        :root { --safe-area-bottom: env(safe-area-inset-bottom); }
+        body { margin: 0; font-family: -apple-system, sans-serif; background: #000; color: #fff; display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow-x: hidden; overflow-y: auto; }
+        body.ok { background:#28a745 !important; }
+        body.ng { background:#dc3545 !important; }
+        body.wait { background:#444 !important; }
+        body.guide-wait { background:#d39e00 !important; }
 
-        .controls { width: 100%; max-width: 400px; background: #222; padding: 15px; border-radius: 10px; box-sizing: border-box; }
-        .slider-label { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 10px; }
-        input[type="range"] { width: 100%; margin-bottom: 20px; }
+        /* 判定表示 */
+        #status-display { font-size: clamp(3.4rem, 9.5vh, 6.8rem); font-weight: 900; height: 1.05em; text-shadow: 6px 6px 12px rgba(0,0,0,0.9); text-align: center; line-height: 1.0; flex-shrink: 0; margin-top: 6px; }
         
-        #result-box { width: 100%; max-width: 400px; background: #fff; color: #000; padding: 20px; border-radius: 10px; font-size: 2rem; font-weight: bold; text-align: center; min-height: 60px; box-sizing: border-box; margin-top: 10px; word-break: break-all; }
-        #status { color: #ffeb3b; font-weight: bold; margin-top: 10px; text-align: center; }
+        /* 枚数カウンター表示（タップで枠別修正モーダルを開く） */
+        #count-display { font-size: clamp(1.45rem, 3.3vh, 2.2rem); font-weight: 900; text-align: center; color: #ffeb3b; text-shadow: 2px 2px 4px #000; margin-bottom: 4px; cursor: pointer; flex-shrink: 0; padding: 2px 10px; }
+        #count-hint { display: inline-block; font-size: 0.78rem; font-weight: bold; color: #fff; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.5); border-radius: 12px; padding: 2px 8px; margin-left: 6px; vertical-align: middle; text-shadow: none; }
 
-        #start-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #007bff; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 9999; color: white; cursor: pointer; }
+        /* カメラプレビュー */
+        .video-container { position: relative; width: 82%; max-width: min(350px, 34vh); aspect-ratio: 1 / 1; border: 5px solid #fff; border-radius: 20px; overflow: hidden; margin: 0 auto 4px; background: #222; flex-shrink: 0; }
+        #canvas { width: 100%; height: 100%; object-fit: cover; }
+        .mirror { transform: scaleX(-1); } /* 内カメラ用反転スタイル */
+
+        /* カメラ切り替えボタン */
+        .camera-switch-btn { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.6); color: white; border: 2px solid #fff; border-radius: 50%; width: 50px; height: 50px; font-size: 1.5rem; display: flex; justify-content: center; align-items: center; z-index: 10; cursor: pointer; }
+        
+        /* 製品名パネル */
+        .info-panel { margin: 4px 10px; padding: 8px 10px; background: rgba(255,255,255,0.3); border-radius: 15px; border: 4px solid #fff; text-align: center; flex-shrink: 0; }
+        .info-label { font-size: 1.1rem; margin-bottom: 2px; font-weight: bold; color: #eee; }
+        #target-info { font-size: clamp(2rem, 4.4vh, 3.3rem); font-weight: 900; line-height: 1.1; word-break: break-all; color: #fff; text-shadow: 3px 3px 8px #000; }
+
+        /* マスター変更エリア（1タップでプルダウンが開く設計） */
+        .master-panel { background:#f4f7f9; color:#333; padding: 10px 14px 4px; border-radius: 18px 18px 0 0; margin-top: auto; flex-shrink: 0; }
+        #master-select {
+            width: 100%;
+            padding: 13px 16px;
+            font-size: 1.5rem;
+            border-radius: 14px;
+            border: 3px solid #007bff;
+            font-weight: 900;
+            background: #fff;
+            color: #007bff;
+            text-align: center;
+            text-align-last: center;
+            appearance: none;
+            -webkit-appearance: none;
+            cursor: pointer;
+        }
+        #master-empty-btn, #master-cancel-btn {
+            width: 100%;
+            padding: 13px 16px;
+            font-size: 1.5rem;
+            border-radius: 14px;
+            font-weight: 900;
+            text-align: center;
+            cursor: pointer;
+            display: none;
+        }
+        #master-empty-btn { border: 3px solid #007bff; background: #fff; color: #007bff; }
+        #master-cancel-btn { border: 3px solid #dc3545; background: #fff5f5; color: #dc3545; }
+
+        /* ログエリア */
+        .log-display-area { background: #fff; color: #333; height: 88px; overflow: hidden; padding: 0 16px; border-bottom: 1px solid #ddd; flex-shrink: 0; }
+        .log-item { padding: 5px 0; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; font-weight: bold; font-size: 1rem; }
+
+        /* メインパネル */
+        .main-panel { background-color: #ffffff; width: 95%; margin: 8px auto calc(8px + var(--safe-area-bottom)); border-radius: 15px; padding-bottom: 4px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); overflow: hidden; flex-shrink: 0; }
+
+        /* 時間帯枠選択バー（前残〜5Q） */
+        .slot-bar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; padding: 10px 10px 2px; background: #ffffff; }
+        .slot-btn {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 6px 2px; min-height: 50px; border-radius: 10px;
+            border: 2px solid #cbd5e1; background: #f1f5f9; color: #334155;
+            font-weight: 900; font-size: 0.92rem; line-height: 1.15; cursor: pointer;
+        }
+        .slot-btn .slot-cnt { font-size: 0.85rem; margin-top: 2px; font-weight: 800; color: #64748b; }
+        .slot-btn.has-unreflected { border-color: #e67e22; background: #fff7ed; color: #9a3412; }
+        .slot-btn.has-unreflected .slot-cnt { color: #c2410c; }
+        .slot-btn.is-reflected { border-color: #198754; background: #ecfdf5; color: #166534; }
+        .slot-btn.is-reflected .slot-cnt { color: #15803d; }
+        .slot-btn.active { border-color: #0056b3; background: #007bff; color: #fff; box-shadow: 0 2px 6px rgba(0,123,255,0.4); }
+        .slot-btn.active .slot-cnt { color: #ffeb3b; }
+
+        /* ボタンエリア */
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 12px 12px; background: #ffffff; }
+        .btn-main, .btn-sub { width: 100%; height: 52px; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); cursor: pointer; }
+        .btn-irep { grid-column: 1 / -1; height: 54px; font-size: 1.1rem; font-weight: 900; background: #198754; color: #fff; letter-spacing: 0.02em; }
+        .btn-irep.reflected { background: #0d6efd; }
+
+        /* 確認モーダル・枠別修正モーダル */
+        .overlay-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.72); display: none; justify-content: center; align-items: center; z-index: 6000; padding: 16px; box-sizing: border-box; }
+        .overlay-card { background: #fff; color: #222; width: 100%; max-width: 500px; border-radius: 18px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); max-height: 92vh; overflow-y: auto; }
+        .overlay-card h2 { margin: 0 0 12px; font-size: 1.35rem; text-align: center; }
+        .irep-info-box { background: #f4f7f9; border: 2px solid #cbd5e1; border-radius: 12px; padding: 12px; margin-bottom: 14px; }
+        .irep-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+        .irep-row label { font-weight: bold; font-size: 1rem; white-space: nowrap; }
+        .irep-row select, .irep-row input { flex: 1; max-width: 240px; padding: 10px 12px; font-size: 1.25rem; font-weight: 900; border: 2px solid #007bff; border-radius: 10px; text-align: center; }
+        .irep-preview { background: #e8f5e9; border: 2px solid #28a745; color: #1b5e20; padding: 10px; border-radius: 10px; text-align: center; font-size: 1.15rem; font-weight: 900; margin-bottom: 10px; word-break: break-all; }
+        .irep-warn { background: #fff3cd; border: 2px solid #ffc107; color: #664d03; padding: 10px; border-radius: 10px; font-size: 0.95rem; font-weight: bold; line-height: 1.4; margin-bottom: 14px; }
+        .irep-warn-danger { background: #f8d7da; border: 2px solid #dc3545; color: #842029; padding: 8px 10px; border-radius: 10px; font-size: 0.95rem; font-weight: bold; margin-bottom: 10px; text-align: center; display: none; }
+        .irep-confirm-btn { display: flex; align-items: center; justify-content: center; width: 100%; height: 58px; background: #198754; color: #fff; text-decoration: none; border-radius: 12px; font-size: 1.2rem; font-weight: 900; box-shadow: 0 3px 8px rgba(25,135,84,0.35); margin-bottom: 10px; box-sizing: border-box; }
+        .irep-cancel-btn { width: 100%; height: 48px; background: #e9ecef; color: #333; border: none; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer; }
+        .count-slot-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 6px; border-bottom: 1px solid #e2e8f0; gap: 6px; }
+        .count-slot-name { font-weight: 900; font-size: 1rem; min-width: 48px; }
+        .count-slot-controls { display: flex; align-items: center; gap: 8px; }
+        .cnt-adj-btn { width: 40px; height: 40px; border-radius: 10px; border: 2px solid #94a3b8; background: #f8fafc; font-size: 1.3rem; font-weight: 900; color: #1e293b; cursor: pointer; }
+        .cnt-adj-val { min-width: 36px; text-align: center; font-size: 1.25rem; font-weight: 900; }
+        .cnt-badge { font-size: 0.78rem; font-weight: bold; padding: 3px 7px; border-radius: 10px; min-width: 48px; text-align: center; }
+        .cnt-badge-none { background: #e2e8f0; color: #475569; }
+        .cnt-badge-wait { background: #ffedd5; color: #c2410c; }
+        .cnt-badge-done { background: #dcfce7; color: #166534; }
+        .move-box { background: #f8fafc; border: 2px solid #cbd5e1; border-radius: 12px; padding: 10px; margin-top: 12px; }
+        .move-controls { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+        .move-controls select { flex: 1; padding: 8px; font-size: 1rem; font-weight: bold; border-radius: 8px; border: 1px solid #94a3b8; }
+        .move-btn { padding: 8px 14px; background: #007bff; color: #fff; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: bold; cursor: pointer; white-space: nowrap; }
+
+        /* NGロック用オーバーレイ */
+        #lock-overlay { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(220, 53, 69, 0.98); 
+            display: none; flex-direction: column; justify-content: center; align-items: center; 
+            z-index: 10000; text-align: center; color: white;
+        }
+        #lock-overlay h1 { font-size: 6rem; margin: 0; font-weight: 900; }
+        #lock-overlay p { font-size: 1.5rem; margin-bottom: 30px; }
+        #pw-input { 
+            font-size: 3rem; width: 80%; max-width: 300px; padding: 15px; 
+            text-align: center; border-radius: 15px; border: none; margin-bottom: 20px;
+            -webkit-text-security: disc;
+        }
+        .btn-unlock { background: white; color: #dc3545; padding: 20px 50px; font-size: 1.5rem; border-radius: 15px; font-weight: 900; border: none; }
+
+        #start-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:#111; display:flex; justify-content:center; align-items:center; z-index:9999; font-size:2rem; font-weight:bold; color:white; }
+        .modal { position:fixed; top:0; left:0; width:100%; height:100%; display:none; flex-direction:column; background:#fff; z-index:5000; color:#333; }
+        .modal-content { padding: 20px; flex-grow: 1; overflow-y: auto; }
+        
+        /* 登録モーダル用スタイル */
+        .mini-video-wrap { position: relative; width: 100%; max-width: 300px; aspect-ratio: 1 / 1; margin: 0 auto 12px; border-radius: 15px; overflow: hidden; border: 4px solid #333; background: #000; }
+        #mini-canvas { width: 100%; height: 100%; object-fit: cover; }
+        .step-banner { padding: 14px; border-radius: 12px; font-size: 1.3rem; font-weight: 900; margin-bottom: 12px; text-align: center; }
+        .step-1 { background: #e3f2fd; color: #0d47a1; border: 2px solid #2196f3; }
+        .step-2 { background: #fff8e1; color: #e65100; border: 2px solid #ff9800; }
+        .step-3 { background: #e8f5e9; color: #1b5e20; border: 2px solid #4caf50; }
+        .step-err { background: #ffebee; color: #b71c1c; border: 2px solid #f44336; }
+        .reg-status-row { display: flex; justify-content: space-around; margin-bottom: 12px; font-size: 0.95rem; font-weight: bold; gap: 6px; }
+        .badge-wait { background: #ddd; color: #555; padding: 6px 10px; border-radius: 20px; }
+        .badge-done { background: #28a745; color: #fff; padding: 6px 10px; border-radius: 20px; }
     </style>
 </head>
 <body>
-
-    <div id="start-overlay" onclick="startApp()">
-        <h2 style="margin:0; font-size:3rem;">タップして開始</h2>
-        <p style="margin-top:10px; font-size:1.2rem;">（強化版 v4）</p>
+    <div id="lock-overlay">
+        <h1>NG 発生</h1>
+        <p>確認が必要です。パスワードを入力してください。</p>
+        <input type="password" id="pw-input" placeholder="****">
+        <button class="btn-unlock" onclick="unlock()">解除</button>
     </div>
 
-    <h1>刻印 AIスキャンテスト v4</h1>
-    <p class="hint">iPadから30cm離し、少し傾けて影を作ってください</p>
+    <div id="start-overlay" onclick="startApp()">タップして開始</div>
     
-    <div class="canvas-container">
+    <div id="status-display">READY</div>
+    <div id="count-display" onclick="openCountModal()">前残: 0 ケース（合計 0）<span id="count-hint">修正</span></div>
+    
+    <div class="video-container">
+        <div class="camera-switch-btn" onclick="switchCamera()">🔄</div>
         <canvas id="canvas"></canvas>
-        <div class="guide-box"></div>
+    </div>
+    
+    <div class="info-panel">
+        <div class="info-label" id="info-label">生産中の製品</div>
+        <div id="target-info">未選択</div>
     </div>
 
-    <div class="controls">
-        <div class="slider-label">
-            <span>影の濃さ調整（しきい値）</span>
-            <span id="threshold-val">128</span>
+    <div class="master-panel">
+        <!-- 1タップで直接プルダウンが開くセレクト要素 -->
+        <select id="master-select" onchange="onSelectMaster()"></select>
+        <!-- マスター未登録時の代替ボタン -->
+        <button id="master-empty-btn" onclick="alertNoMasters()">▼ マスター変更</button>
+        <!-- 照合ガイドスキャン待機中のキャンセルボタン -->
+        <button id="master-cancel-btn" onclick="cancelMasterChange()">✕ マスター変更キャンセル</button>
+    </div>
+
+    <div class="log-display-area" id="recent-logs"></div>
+
+    <div class="main-panel">
+        <div class="slot-bar" id="slot-bar"></div>
+        <div class="btn-group">
+            <button class="btn-main btn-irep" id="btn-irep-reflect" onclick="openIReporterModal()">📤 日報へ反映（前残: 0ケース）</button>
+            <button class="btn-main" onclick="toggleModal('mgmt-modal')" style="background: #007bff; color: white;">⚙️ マスター登録</button>
+            <button class="btn-sub" onclick="toggleModal('log-modal')" style="background: #6c757d; color: white;">📊 照合履歴</button>
+            <button class="btn-main" onclick="triggerIphoneShortcut('管理者を呼ぶ')" style="background: #ffc107; color: black;">🔔 管理者を呼ぶ</button>
+            <button class="btn-sub" onclick="confirmFinish()" style="background: #b40000; color: white;">■ 生産終了</button>
         </div>
-        <input type="range" id="threshold" min="0" max="255" value="128">
     </div>
 
-    <div id="status">待機中...</div>
-    <div id="result-box">（ここに文字が出ます）</div>
+    <!-- i-Reporter反映確認モーダル -->
+    <div id="irep-modal" class="overlay-modal">
+        <div class="overlay-card">
+            <h2>📤 i-Reporter 加工日報へ反映</h2>
+            <div class="irep-info-box">
+                <div style="font-size:0.9rem; color:#555; font-weight:bold;">生産中の製品（確認用）</div>
+                <div id="irep-product-name" style="font-size:1.35rem; font-weight:900; margin-top:2px; word-break:break-all;">未選択</div>
+            </div>
+            <div class="irep-row">
+                <label for="irep-slot-select">反映する枠</label>
+                <select id="irep-slot-select" onchange="onIrepSlotChange()"></select>
+            </div>
+            <div class="irep-row">
+                <label for="irep-count-input">良品ケース数</label>
+                <input type="number" id="irep-count-input" min="0" step="1" inputmode="numeric" oninput="updateIrepModalLink()">
+            </div>
+            <div style="font-size:0.8rem; color:#64748b; text-align:right; margin:-4px 0 10px;">
+                ※数を変更して反映すると、照合君のその枠の数も同じ値に揃います
+            </div>
+            <div class="irep-preview" id="irep-target-preview">書き込み先：前残良品ケース数 = 0</div>
+            <div class="irep-warn-danger" id="irep-zero-warn"></div>
+            <div class="irep-warn">
+                ⚠️ i-Reporter側で <b>対象製品の加工日報（入力画面）</b> が開かれていることを確認してから押してください。<br>
+                <span style="font-size:0.85rem; font-weight:normal;">※反映は「上書き」のため、同じ枠で押し直しても二重加算されません。</span>
+            </div>
+            <a id="irep-open-link" class="irep-confirm-btn" href="#" onclick="return handleIReporterLaunch(event)">✅ i-Reporterへ反映して開く</a>
+            <button type="button" class="irep-cancel-btn" onclick="closeIReporterModal()">キャンセル</button>
+        </div>
+    </div>
+
+    <!-- 枠別カウント修正モーダル -->
+    <div id="count-modal" class="overlay-modal">
+        <div class="overlay-card">
+            <h2>枠別ケース数の確認・修正</h2>
+            <div id="count-slot-rows"></div>
+            <div class="move-box">
+                <div style="font-size:0.9rem; font-weight:bold; color:#334155;">誤って別の枠で数えた場合（加算移動）</div>
+                <div class="move-controls">
+                    <select id="move-from-select"></select>
+                    <span style="font-weight:900;">→</span>
+                    <select id="move-to-select"></select>
+                    <button type="button" class="move-btn" onclick="moveSlotCount()">移動</button>
+                </div>
+            </div>
+            <button type="button" class="irep-cancel-btn" style="margin-top:14px;" onclick="closeCountModal()">閉じる</button>
+        </div>
+    </div>
+
+    <!-- マスター管理モーダル -->
+    <div id="mgmt-modal" class="modal">
+        <div class="modal-content">
+            <h2 style="margin-top:0;">マスター登録・詳細設定</h2>
+
+            <button class="btn-sub" style="width:100%; margin-bottom:10px; padding:15px; border:2px solid #007bff; background:#fff; color:#007bff; font-weight:bold;" onclick="setDeviceName()">📱 この端末の設置場所を設定する</button>
+            <button class="btn-sub" style="width:100%; margin-bottom:10px; padding:15px; border:2px solid #17a2b8; background:#fff; color:#17a2b8; font-weight:bold;" onclick="setReportEmail()">✉️ 報告先メールアドレスを変更する</button>
+            <button class="btn-sub" style="width:100%; margin-bottom:20px; padding:15px; border:2px solid #28a745; background:#fff; color:#28a745; font-weight:bold;" onclick="setDevicePassword()">🔑 解除パスワードを変更する</button>
+
+            <!-- 自動ステップ登録ボックス -->
+            <div style="padding:15px; background:#f4f7f9; border:2px solid #ccc; border-radius:15px; text-align:center; margin-bottom:20px;">
+                <div id="reg-step-banner" class="step-banner step-1">
+                    ① かんばんのQRをかざしてください
+                </div>
+
+                <div class="reg-status-row">
+                    <span id="badge-kanban" class="badge-wait">① かんばん：未読込</span>
+                    <span id="badge-guide" class="badge-wait">② 照合ガイド：未読込</span>
+                </div>
+
+                <div id="reg-camera-area" class="mini-video-wrap">
+                    <div class="camera-switch-btn" onclick="switchCamera()">🔄</div>
+                    <canvas id="mini-canvas"></canvas>
+                </div>
+
+                <!-- STEP 3: 2種類のQR読込後に表示される入力フォーム -->
+                <div id="reg-name-area" style="display:none; margin-top:10px;">
+                    <input type="text" id="reg-product-name" placeholder="品番 / 製品名を入力" style="width:90%; padding:15px; font-size:1.4rem; border-radius:10px; border:2px solid #28a745; font-weight:bold; text-align:center; margin-bottom:12px;">
+                    <button class="btn-main" style="width:100%; padding:20px; background:#28a745; color:#fff; font-size:1.3rem; font-weight:bold;" onclick="confirmRegisterMaster()">✅ この内容で登録する</button>
+                </div>
+
+                <button type="button" onclick="resetRegisterStep()" style="margin-top:12px; background:none; border:1px solid #888; color:#555; padding:8px 16px; border-radius:8px; font-size:0.95rem; font-weight:bold;">
+                    ↺ 読込を最初からやり直す
+                </button>
+            </div>
+
+            <h3>登録済みマスター一覧</h3>
+            <div id="edit-list"></div>
+        </div>
+        <div style="padding:20px; border-top:1px solid #ddd;">
+            <button class="btn-sub" style="width:100%; padding:20px; background:#6c757d; color:#fff; font-size:1.2rem;" onclick="toggleModal('mgmt-modal')">閉じる</button>
+        </div>
+    </div>
+
+    <!-- 履歴モーダル -->
+    <div id="log-modal" class="modal">
+        <div class="modal-content">
+            <h2>判定集計・履歴</h2>
+            <div id="current-email-display" style="font-size:0.95rem; color:#555; margin-bottom:10px; font-weight:bold;"></div>
+            <div id="summary-dashboard" style="background:#eef6ff;padding:15px;border-radius:12px;margin-bottom:20px;"></div>
+            <div id="full-log-list"></div>
+        </div>
+        <div style="padding:20px;">
+            <button id="btn-send-mail" onclick="manualSendReport()" style="width:100%;background:#007bff;color:white;padding:18px;border-radius:10px;margin-bottom:12px; font-weight:bold; font-size:1.1rem; border:none;">✉️ メール送信</button>
+            <button onclick="clearLogs()" style="width:100%;background:none;color:red;border:2px solid red;padding:15px;border-radius:10px;margin-bottom:12px; font-weight:bold;">⚠️ 履歴リセット</button>
+            <button class="btn-sub" style="width:100%; padding:18px;" onclick="toggleModal('log-modal')">閉じる</button>
+        </div>
+    </div>
 
 <script>
+// Service Workerの登録（更新があれば即座に新しいファイルを取得）
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+            .then(reg => { reg.update(); })
+            .catch(err => console.log('SW error', err));
+    });
+}
+
+// ==========================================
+// QR制御文字・文字化け除去＆URL安全エンコード
+// ==========================================
+function sanitizeText(str) {
+    if (!str) return "";
+    return String(str)
+        // 見えない制御文字（GS/RS/EOT/改行/NULL等）を除去
+        .replace(/[\x00-\x1F\x7F]/g, "")
+        // Shift-JIS誤読等による文字化け置換文字を除去
+        .replace(/\uFFFD/g, "")
+        // URIエンコードエラーを引き起こす孤立サロゲートを除去
+        .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF]/g, "")
+        .trim();
+}
+
+function safeEncodeShortcutText(str) {
+    if (!str) return "";
+    // 改行(\n)のみ保持し、その他の制御文字・文字化け・孤立サロゲートを除去
+    const cleaned = String(str)
+        .replace(/[\x00-\x09\x0B-\x1F\x7F]/g, "")
+        .replace(/\uFFFD/g, "")
+        .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF]/g, "")
+        .slice(0, 200);
+    try {
+        return encodeURIComponent(cleaned);
+    } catch (e) {
+        const fallback = cleaned.replace(/[^\w\s\n\-\.\:\(\)\[\]【】ぁ-んァ-ヶー一-龠]/g, "");
+        return encodeURIComponent(fallback);
+    }
+}
+
+// 動的にパスワードを取得する関数（初期値は 8181）
+function getDevicePassword() {
+    return localStorage.getItem("kb_v19_password") || "8181";
+}
+
+// 報告先メールアドレスを取得する関数（初期値は kenji.asai@sekisui.com）
+function getReportEmail() {
+    return localStorage.getItem("kb_v19_report_email") || "kenji.asai@sekisui.com";
+}
+
+const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbygIaJkKy_GaMmDm9NvJAKbLrmoQYD_f88XpRbPbs9fmbRGW-oYgxzI9WALxwZO9nm-aQ/exec";
+const SCAN_INTERVAL_MS = 30000;
+const ANALYSIS_INTERVAL = 180; // QR解析を行う間隔（ミリ秒）
+const CROP_RATIO = 0.80;       // 解析領域の比率（中央80%：端寄りでも読みやすく高精細に解析）
+const MAX_CROP_SIZE = 720;     // 解析用クロップ画像の最大一辺px
+
 const video = document.createElement("video");
 const canvasElement = document.getElementById("canvas");
-const ctx = canvasElement.getContext("2d", { willReadFrequently: true });
+const canvas = canvasElement.getContext("2d", { willReadFrequently: true });
+const miniCanvasElement = document.getElementById("mini-canvas");
+const miniCanvas = miniCanvasElement.getContext("2d");
 
-// AIに渡すための「切り抜き用」隠しキャンバス
-const cropCanvas = document.createElement("canvas");
-const cropCtx = cropCanvas.getContext("2d");
+// 中央クロップ解析専用のオフスクリーンキャンバス
+const cropCanvasElement = document.createElement("canvas");
+const cropCanvas = cropCanvasElement.getContext("2d", { willReadFrequently: true });
 
-const thresholdSlider = document.getElementById("threshold");
-const thresholdVal = document.getElementById("threshold-val");
-const resultBox = document.getElementById("result-box");
-const statusText = document.getElementById("status");
+let audioCtx;
+let isLocked = false;
+let isInterval = false;
+let currentFacingMode = "user"; // "user" または "environment"
+// ==========================================
+// i-Reporter 加工日報 時間帯枠定義（実機確認済み・半角）
+// ==========================================
+const TIME_SLOTS = [
+    { key: "前残", cluster: "前残良品ケース数" },
+    { key: "1Q",   cluster: "1Q良品ケース数" },
+    { key: "2Q",   cluster: "2Q良品ケース数" },
+    { key: "3Q",   cluster: "3Q良品ケース数" },
+    { key: "4Q",   cluster: "4Q良品ケース数" },
+    { key: "5Q",   cluster: "5Q良品ケース数" }
+];
+const SLOT_STATE_KEY = "kb_v19_slot_state";
 
-let ocrWorker = null;
+function escapeHtml(str) {
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function createEmptySlotCounts() {
+    const obj = {};
+    TIME_SLOTS.forEach(s => { obj[s.key] = 0; });
+    return obj;
+}
+
+function createEmptyReflectedCounts() {
+    const obj = {};
+    TIME_SLOTS.forEach(s => { obj[s.key] = null; });
+    return obj;
+}
+
+function buildIReporterSetClusterUrl(slotKey, count) {
+    const slotDef = TIME_SLOTS.find(s => s.key === slotKey);
+    if (!slotDef) return "";
+    return `jp.co.cimtops.ireporter.setcluster://${encodeURIComponent(slotDef.cluster)}=${encodeURIComponent(String(count))}`;
+}
+
+let currentSlot = "前残";
+let slotCounts = createEmptySlotCounts();
+let reflectedCounts = createEmptyReflectedCounts();
+let lastAnalysisTime = 0;
+let animFrameId = null;
+
+// 既存データとの互換性を保ちつつ読み込み（kanbanCode / guideCode）＋制御文字クリーニング
+let rawMasters = JSON.parse(localStorage.getItem("kb_v19_masters")) || [];
+let masters = rawMasters.map(m => ({
+    name: sanitizeText(m.name),
+    kanbanCode: sanitizeText(m.kanbanCode || m.code || ""),
+    guideCode: sanitizeText(m.guideCode || "")
+}));
+let logs = JSON.parse(localStorage.getItem("kb_v19_logs")) || [];
+
+let activeMaster = null;
+
+function saveSlotState() {
+    try {
+        const state = {
+            activeMasterName: activeMaster ? activeMaster.name : "",
+            activeKanbanCode: activeMaster ? activeMaster.kanbanCode : "",
+            activeGuideCode: activeMaster ? activeMaster.guideCode : "",
+            currentSlot: currentSlot,
+            slotCounts: slotCounts,
+            reflectedCounts: reflectedCounts
+        };
+        localStorage.setItem(SLOT_STATE_KEY, JSON.stringify(state));
+    } catch (e) {
+        console.error("saveSlotState error:", e);
+    }
+}
+
+function loadSlotState() {
+    try {
+        const raw = localStorage.getItem(SLOT_STATE_KEY);
+        if (!raw) return;
+        const state = JSON.parse(raw);
+        if (!state || typeof state !== "object") return;
+
+        if (TIME_SLOTS.some(s => s.key === state.currentSlot)) {
+            currentSlot = state.currentSlot;
+        }
+        TIME_SLOTS.forEach(s => {
+            const v = state.slotCounts ? Number(state.slotCounts[s.key]) : 0;
+            slotCounts[s.key] = (Number.isInteger(v) && v >= 0) ? v : 0;
+            const rv = state.reflectedCounts ? state.reflectedCounts[s.key] : null;
+            reflectedCounts[s.key] = (rv !== null && rv !== undefined && Number.isInteger(Number(rv)) && Number(rv) >= 0)
+                ? Number(rv) : null;
+        });
+
+        if (state.activeMasterName) {
+            const found = masters.find(m =>
+                m.name === sanitizeText(state.activeMasterName) &&
+                (!state.activeKanbanCode || m.kanbanCode === sanitizeText(state.activeKanbanCode)) &&
+                (!state.activeGuideCode || m.guideCode === sanitizeText(state.activeGuideCode))
+            );
+            if (found) {
+                activeMaster = found;
+                document.getElementById("info-label").innerText = "生産中の製品";
+                document.getElementById("target-info").innerText = activeMaster.name;
+            }
+        }
+    } catch (e) {
+        console.error("loadSlotState error:", e);
+    }
+}
+
+function getTotalCaseCount() {
+    return TIME_SLOTS.reduce((sum, s) => sum + (slotCounts[s.key] || 0), 0);
+}
+
+function getUnreflectedSummary() {
+    const items = [];
+    TIME_SLOTS.forEach(s => {
+        const cnt = slotCounts[s.key] || 0;
+        if (cnt > 0 && reflectedCounts[s.key] !== cnt) {
+            items.push(`${s.key}: ${cnt}ケース`);
+        }
+    });
+    return items;
+}
+let pendingMaster = null; // プルダウンで選択され、照合ガイド待ちのマスター
 let isProcessing = false;
+let lastSeenQR = "";
+let seenCount = 0;
+let masterSetMode = false; // 照合ガイドの読み取り待機フラグ
+let isSendingReport = false; // メール多重送信防止フラグ
 
-thresholdSlider.addEventListener('input', (e) => {
-    thresholdVal.innerText = e.target.value;
-});
+// マスター登録ステップ用の変数
+let regStep = 1; // 1:かんばん待ち, 2:照合ガイド待ち, 3:名前入力
+let tempKanbanCode = "";
+let tempGuideCode = "";
+let regCooldown = false;
+
+function playBeep(type) {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const now = audioCtx.currentTime;
+    if (type === "ok") {
+        const g = audioCtx.createGain(); g.connect(audioCtx.destination);
+        const o1 = audioCtx.createOscillator(); o1.type = "triangle";
+        o1.frequency.setValueAtTime(1046.50, now); g.gain.setValueAtTime(0.3, now);
+        o1.connect(g); o1.start(now); o1.stop(now + 0.12);
+        const o2 = audioCtx.createOscillator(); o2.type = "triangle";
+        o2.frequency.setValueAtTime(880, now + 0.15); g.gain.setValueAtTime(0.3, now + 0.15);
+        o2.connect(g); o2.start(now + 0.15); o2.stop(now + 0.6);
+    } else {
+        [0, 0.22].forEach(delay => {
+            [150, 180].forEach(f => {
+                const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+                o.type='square'; o.frequency.setValueAtTime(f, now + delay);
+                g.gain.setValueAtTime(0.5, now + delay);
+                g.gain.linearRampToValueAtTime(0, now + delay + 0.25);
+                o.connect(g); g.connect(audioCtx.destination);
+                o.start(now + delay); o.stop(now + delay + 0.25);
+            });
+        });
+    }
+}
 
 async function startApp() {
     document.getElementById("start-overlay").style.display = "none";
-    statusText.innerText = "カメラを起動しています...";
+    await initCamera();
+    checkAutoMonthlyReport();
+}
+
+async function initCamera() {
+    if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+    }
+    if (video.srcObject) {
+        video.srcObject.getTracks().forEach(track => track.stop());
+    }
+    // iPad (A16) の高解像度カメラ（12MP）を活かして細かいQRを鮮明に取得
+    const constraints = {
+        video: {
+            facingMode: currentFacingMode,
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
+        }
+    };
+    try {
+        const s = await navigator.mediaDevices.getUserMedia(constraints);
+        video.srcObject = s;
+        video.setAttribute("playsinline", true);
+        await video.play();
+
+        // 連続オートフォーカス対応カメラなら有効化（アウトカメラでの近接撮影強化）
+        try {
+            const track = s.getVideoTracks()[0];
+            if (track && typeof track.getCapabilities === "function") {
+                const caps = track.getCapabilities();
+                if (caps.focusMode && caps.focusMode.includes("continuous")) {
+                    await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+                }
+            }
+        } catch (focusErr) {
+            // 非対応端末では無視
+        }
+        
+        if (currentFacingMode === "user") {
+            canvasElement.classList.add("mirror");
+            miniCanvasElement.classList.add("mirror");
+        } else {
+            canvasElement.classList.remove("mirror");
+            miniCanvasElement.classList.remove("mirror");
+        }
+        
+        animFrameId = requestAnimationFrame(tick);
+    } catch (err) {
+        alert("カメラの起動に失敗しました: " + err);
+    }
+}
+
+function switchCamera() {
+    currentFacingMode = (currentFacingMode === "user") ? "environment" : "user";
+    initCamera();
+}
+
+// ==========================================
+// 中央クロップ領域を切り出してQR解析を行う関数
+// ==========================================
+function scanCenterCroppedQR() {
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    if (!vw || !vh) return null;
+
+    // 正方形プレビュー（object-fit: cover）に対応する短辺基準の中央領域を算出
+    const baseSize = Math.min(vw, vh);
+    const cropSize = Math.floor(baseSize * CROP_RATIO);
+    const cropX = Math.floor((vw - cropSize) / 2);
+    const cropY = Math.floor((vh - cropSize) / 2);
+
+    // 解析用の出力サイズ（最大720pxで高精細かつ高速に処理）
+    const targetSize = Math.min(cropSize, MAX_CROP_SIZE);
+    if (cropCanvasElement.width !== targetSize || cropCanvasElement.height !== targetSize) {
+        cropCanvasElement.width = targetSize;
+        cropCanvasElement.height = targetSize;
+    }
+
+    cropCanvas.drawImage(
+        video,
+        cropX, cropY, cropSize, cropSize,
+        0, 0, targetSize, targetSize
+    );
+
+    const img = cropCanvas.getImageData(0, 0, targetSize, targetSize);
+    return jsQR(img.data, targetSize, targetSize, { inversionAttempts: "dontInvert" });
+}
+
+function tick() {
+    try {
+        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+            canvasElement.width = video.videoWidth; canvasElement.height = video.videoHeight;
+            canvas.drawImage(video, 0, 0, canvasElement.width, canvasElement.height);
+            
+            const isMgmtOpen = (document.getElementById('mgmt-modal').style.display === 'flex');
+            const isLogOpen = (document.getElementById('log-modal').style.display === 'flex');
+            const isIrepOpen = (document.getElementById('irep-modal').style.display === 'flex');
+            const isCountOpen = (document.getElementById('count-modal').style.display === 'flex');
+
+            if (isMgmtOpen && regStep < 3) {
+                miniCanvasElement.width = 400; miniCanvasElement.height = 400;
+                const baseSize = Math.min(video.videoWidth, video.videoHeight);
+                const sx = Math.floor((video.videoWidth - baseSize) / 2);
+                const sy = Math.floor((video.videoHeight - baseSize) / 2);
+                miniCanvas.drawImage(video, sx, sy, baseSize, baseSize, 0, 0, 400, 400);
+            }
+
+            const now = Date.now();
+            if (now - lastAnalysisTime > ANALYSIS_INTERVAL) {
+                lastAnalysisTime = now;
+                const code = scanCenterCroppedQR();
+                
+                const scannedData = (code && code.data) ? sanitizeText(code.data) : "";
+
+                if (scannedData !== "") {
+                    if (scannedData === lastSeenQR) { seenCount++; } else { lastSeenQR = scannedData; seenCount = 1; }
+                    
+                    if (seenCount >= 2) {
+                        // 1. マスター登録モーダルが開いている時の自動スキャン
+                        if (isMgmtOpen) {
+                            if (!regCooldown && (regStep === 1 || regStep === 2)) {
+                                seenCount = 0; lastSeenQR = "";
+                                handleAutoRegisterScan(scannedData);
+                            }
+                        }
+                        // 2. メイン画面でのスキャン処理
+                        else if (!isLogOpen && !isIrepOpen && !isCountOpen && !isProcessing && !isLocked && !isInterval) {
+                            
+                            // ▼ マスター変更（照合ガイドQR読取待ち）モード ▼
+                            if (masterSetMode && pendingMaster) {
+                                isProcessing = true;
+                                seenCount = 0; lastSeenQR = "";
+
+                                if (scannedData === sanitizeText(pendingMaster.guideCode)) {
+                                    playBeep("ok");
+                                    activeMaster = pendingMaster;
+                                    pendingMaster = null;
+                                    masterSetMode = false;
+                                    resetCount(false);
+                                    saveSlotState();
+
+                                    document.getElementById("info-label").innerText = "生産中の製品";
+                                    document.getElementById("target-info").innerText = activeMaster.name;
+                                    document.body.className = "ok";
+                                    document.getElementById("status-display").style.fontSize = "3.8rem";
+                                    document.getElementById("status-display").innerText = "マスター変更完了！";
+
+                                    updateMasterControlUI();
+
+                                    setTimeout(() => {
+                                        isProcessing = false;
+                                        if (!masterSetMode) {
+                                            document.body.className = "";
+                                            document.getElementById("status-display").style.fontSize = "";
+                                            document.getElementById("status-display").innerText = "READY";
+                                        }
+                                    }, 1500);
+
+                                } else {
+                                    playBeep("ng");
+                                    document.body.className = "ng";
+                                    document.getElementById("status-display").style.fontSize = "3.5rem";
+                                    document.getElementById("status-display").innerText = "照合ガイド不一致！";
+                                    document.getElementById("target-info").innerText = "マスター変更不可・再スキャン";
+
+                                    setTimeout(() => {
+                                        isProcessing = false;
+                                        if (masterSetMode && pendingMaster) {
+                                            document.body.className = "guide-wait";
+                                            document.getElementById("status-display").style.fontSize = "3.5rem";
+                                            document.getElementById("status-display").innerText = "照合ガイド読取待ち";
+                                            document.getElementById("target-info").innerText = `${pendingMaster.name} の照合ガイドをスキャン`;
+                                        }
+                                    }, 1500);
+                                }
+                            }
+                            // ▼ 通常照合モード（かんばんQRとの照合） ▼
+                            else if (!masterSetMode && activeMaster) {
+                                isProcessing = true;
+                                const ok = (scannedData === sanitizeText(activeMaster.kanbanCode));
+                                playBeep(ok ? "ok" : "ng");
+                                updateStatus(ok);
+                                saveLog(ok ? "OK" : "NG");
+                                seenCount = 0; lastSeenQR = "";
+                            }
+                        }
+                    }
+                } else { seenCount = 0; lastSeenQR = ""; }
+            }
+        }
+    } catch (e) {
+        console.error("Tick error:", e);
+    } finally {
+        animFrameId = requestAnimationFrame(tick);
+    }
+}
+
+// ==========================================
+// マスター変更（1タップでプルダウン表示 → 照合ガイド確認）
+// ==========================================
+
+function populateMasterSelect() {
+    const select = document.getElementById("master-select");
+    select.innerHTML = `<option value="" disabled selected hidden>▼ マスター変更</option>` +
+        masters.map((m, idx) => `<option value="${idx}">${escapeHtml(m.name)}</option>`).join("");
+    select.value = "";
+}
+
+function updateMasterControlUI() {
+    const select = document.getElementById("master-select");
+    const emptyBtn = document.getElementById("master-empty-btn");
+    const cancelBtn = document.getElementById("master-cancel-btn");
+
+    if (masterSetMode) {
+        select.style.display = "none";
+        emptyBtn.style.display = "none";
+        cancelBtn.style.display = "block";
+    } else if (masters.length === 0) {
+        select.style.display = "none";
+        emptyBtn.style.display = "block";
+        cancelBtn.style.display = "none";
+    } else {
+        populateMasterSelect();
+        select.style.display = "block";
+        emptyBtn.style.display = "none";
+        cancelBtn.style.display = "none";
+    }
+}
+
+function alertNoMasters() {
+    if (isLocked) return;
+    alert("マスターが登録されていません。\n先に「⚙️ マスター登録」から登録してください。");
+}
+
+function onSelectMaster() {
+    const select = document.getElementById("master-select");
+    const idx = select.value;
+    if (idx === "") return;
+
+    const selected = masters[parseInt(idx, 10)];
+    select.value = "";
+
+    if (isLocked) return;
+
+    if (!selected.guideCode) {
+        alert("この製品には「照合ガイドQR」が登録されていません。\nマスター登録から一度削除して再登録してください。");
+        return;
+    }
+
+    const unreflected = getUnreflectedSummary();
+    if (activeMaster && unreflected.length > 0 && selected !== activeMaster) {
+        const proceed = confirm(
+            `i-Reporterへ未反映の良品ケース数があります：\n` +
+            unreflected.join("\n") +
+            `\n\nマスターを変更すると別帳票扱いとなり、これらの数はリセットされます。変更を続けますか？`
+        );
+        if (!proceed) return;
+    }
+
+    pendingMaster = selected;
+    masterSetMode = true;
+    isInterval = false;
+
+    updateMasterControlUI();
+
+    document.body.className = "guide-wait";
+    document.getElementById("status-display").style.fontSize = "3.5rem";
+    document.getElementById("status-display").innerText = "照合ガイド読取待ち";
+    document.getElementById("info-label").innerText = "マスター変更確認中";
+    document.getElementById("target-info").innerText = `${pendingMaster.name} の照合ガイドをスキャン`;
+}
+
+function cancelMasterChange() {
+    masterSetMode = false;
+    pendingMaster = null;
+    isProcessing = false;
+
+    updateMasterControlUI();
+
+    document.body.className = "";
+    document.getElementById("status-display").style.fontSize = "";
+    document.getElementById("status-display").innerText = "READY";
+    document.getElementById("info-label").innerText = "生産中の製品";
+    document.getElementById("target-info").innerText = activeMaster ? activeMaster.name : "未選択";
+}
+
+// ==========================================
+// 自動ステップ方式のマスター登録
+// ==========================================
+
+function handleAutoRegisterScan(qrData) {
+    const banner = document.getElementById("reg-step-banner");
+    const cleanedQr = sanitizeText(qrData);
+
+    if (regStep === 1) {
+        tempKanbanCode = cleanedQr;
+        regStep = 2;
+        playBeep("ok");
+
+        document.getElementById("badge-kanban").className = "badge-done";
+        document.getElementById("badge-kanban").innerText = "① かんばん：読込済";
+
+        banner.className = "step-banner step-2";
+        banner.innerText = "② 照合ガイドのQRをかざしてください";
+
+        regCooldown = true;
+        setTimeout(() => { regCooldown = false; }, 900);
+
+    } else if (regStep === 2) {
+        if (cleanedQr === tempKanbanCode) {
+            playBeep("ng");
+            banner.className = "step-banner step-err";
+            banner.innerText = "⚠️ かんばんと同じQRです！照合ガイドをかざしてください";
+
+            regCooldown = true;
+            setTimeout(() => {
+                if (regStep === 2) {
+                    banner.className = "step-banner step-2";
+                    banner.innerText = "② 照合ガイドのQRをかざしてください";
+                }
+                regCooldown = false;
+            }, 1400);
+            return;
+        }
+
+        tempGuideCode = cleanedQr;
+        regStep = 3;
+        playBeep("ok");
+
+        document.getElementById("badge-guide").className = "badge-done";
+        document.getElementById("badge-guide").innerText = "② 照合ガイド：読込済";
+
+        banner.className = "step-banner step-3";
+        banner.innerText = "③ 品番 / 製品名を入力して登録してください";
+
+        document.getElementById("reg-camera-area").style.display = "none";
+        document.getElementById("reg-name-area").style.display = "block";
+        document.getElementById("reg-product-name").value = "";
+        document.getElementById("reg-product-name").focus();
+    }
+}
+
+function confirmRegisterMaster() {
+    const nameInput = document.getElementById("reg-product-name");
+    const name = sanitizeText(nameInput.value);
+    if (!name) {
+        alert("品番 / 製品名を入力してください。");
+        nameInput.focus();
+        return;
+    }
+
+    masters.push({
+        name: name,
+        kanbanCode: sanitizeText(tempKanbanCode),
+        guideCode: sanitizeText(tempGuideCode)
+    });
+    saveMasters();
+    alert(`「${name}」を登録しました。`);
+    resetRegisterStep();
+}
+
+function resetRegisterStep() {
+    regStep = 1;
+    tempKanbanCode = "";
+    tempGuideCode = "";
+    regCooldown = false;
+    seenCount = 0;
+    lastSeenQR = "";
+
+    const banner = document.getElementById("reg-step-banner");
+    banner.className = "step-banner step-1";
+    banner.innerText = "① かんばんのQRをかざしてください";
+
+    document.getElementById("badge-kanban").className = "badge-wait";
+    document.getElementById("badge-kanban").innerText = "① かんばん：未読込";
+
+    document.getElementById("badge-guide").className = "badge-wait";
+    document.getElementById("badge-guide").innerText = "② 照合ガイド：未読込";
+
+    document.getElementById("reg-camera-area").style.display = "block";
+    document.getElementById("reg-name-area").style.display = "none";
+    document.getElementById("reg-product-name").value = "";
+}
+
+// ==========================================
+// 照合判定・ロック・ログ管理
+// ==========================================
+
+function updateStatus(ok) {
+    if (ok) {
+        slotCounts[currentSlot] = (slotCounts[currentSlot] || 0) + 1;
+        saveSlotState();
+        updateCountDisplay();
+        document.body.className = "ok";
+        document.getElementById("status-display").innerText = "OK";
+        
+        setTimeout(() => {
+            isInterval = true;
+            isProcessing = false;
+            document.body.className = "wait";
+            document.getElementById("status-display").innerText = "WAIT";
+            
+            setTimeout(() => {
+                isInterval = false;
+                if (!masterSetMode) {
+                    document.body.className = "";
+                    document.getElementById("status-display").style.fontSize = "";
+                    document.getElementById("status-display").innerText = "READY";
+                }
+            }, SCAN_INTERVAL_MS);
+            
+        }, 1200);
+    } else {
+        document.body.className = "ng";
+        document.getElementById("status-display").innerText = "NG";
+        isLocked = true;
+
+        // --- NG発生時にLINEへ通知（Android用） ---
+        sendNotification("【NG発生】かんばん照合で不一致が発生しました");
+
+        // --- NG発生時にショートカット通知を起動（iPhone用） ---
+        const deviceName = sanitizeText(localStorage.getItem("kb_v19_device_name")) || "未設定端末";
+        const productName = activeMaster ? sanitizeText(activeMaster.name) : "製品未選択";
+        const shortcutMsg = `【${deviceName}】\n【NG発生】かんばん照合で不一致が発生しました\n(対象: ${productName})`;
+
+        const shortcutName = encodeURIComponent("QR通知");
+        const text = safeEncodeShortcutText(shortcutMsg);
+        setTimeout(() => {
+            window.location.href = `shortcuts://run-shortcut?name=${shortcutName}&input=text&text=${text}`;
+        }, 150);
+
+        setTimeout(() => {
+            document.getElementById("lock-overlay").style.display = "flex";
+            document.getElementById("pw-input").focus();
+        }, 500);
+    }
+}
+
+function renderSlotBar() {
+    const bar = document.getElementById("slot-bar");
+    if (!bar) return;
+    bar.innerHTML = TIME_SLOTS.map(s => {
+        const cnt = slotCounts[s.key] || 0;
+        const isReflected = (cnt > 0 && reflectedCounts[s.key] === cnt);
+        const hasUnreflected = (cnt > 0 && reflectedCounts[s.key] !== cnt);
+        const classes = ["slot-btn"];
+        if (s.key === currentSlot) classes.push("active");
+        else if (isReflected) classes.push("is-reflected");
+        else if (hasUnreflected) classes.push("has-unreflected");
+        const mark = isReflected ? "✔" : (hasUnreflected ? "!" : "");
+        return `<button type="button" class="${classes.join(" ")}" onclick="selectTimeSlot('${s.key}')"><span>${escapeHtml(s.key)}</span><span class="slot-cnt">${cnt}${mark}</span></button>`;
+    }).join("");
+}
+
+function updateCountDisplay() {
+    const selCount = slotCounts[currentSlot] || 0;
+    const total = getTotalCaseCount();
+    const isReflected = (selCount > 0 && reflectedCounts[currentSlot] === selCount);
+
+    const disp = document.getElementById("count-display");
+    if (disp) {
+        disp.innerHTML = `${escapeHtml(currentSlot)}: ${selCount} ケース（合計 ${total}）<span id="count-hint">修正</span>`;
+    }
+
+    const irepBtn = document.getElementById("btn-irep-reflect");
+    if (irepBtn) {
+        if (isReflected) {
+            irepBtn.className = "btn-main btn-irep reflected";
+            irepBtn.innerText = `✔ 日報反映済（${currentSlot}: ${selCount}ケース）`;
+        } else {
+            irepBtn.className = "btn-main btn-irep";
+            irepBtn.innerText = `📤 日報へ反映（${currentSlot}: ${selCount}ケース）`;
+        }
+    }
+
+    renderSlotBar();
+}
+
+function selectTimeSlot(slotKey) {
+    if (isLocked) return;
+    if (!TIME_SLOTS.some(s => s.key === slotKey)) return;
+    currentSlot = slotKey;
+    saveSlotState();
+    updateCountDisplay();
+}
+
+function resetCount(resetSlot = true) {
+    slotCounts = createEmptySlotCounts();
+    reflectedCounts = createEmptyReflectedCounts();
+    if (resetSlot) currentSlot = "前残";
+    saveSlotState();
+    updateCountDisplay();
+}
+
+// ==========================================
+// i-Reporter 反映確認モーダル（setcluster:）
+// ==========================================
+
+function openIReporterModal() {
+    if (isLocked || masterSetMode) return;
+
+    const prodEl = document.getElementById("irep-product-name");
+    if (activeMaster) {
+        prodEl.style.color = "#111";
+        prodEl.innerText = activeMaster.name;
+    } else {
+        prodEl.style.color = "#c2410c";
+        prodEl.innerText = "未選択（反映前に日報の対象製品を確認してください）";
+    }
+
+    const sel = document.getElementById("irep-slot-select");
+    sel.innerHTML = TIME_SLOTS.map(s => {
+        const cnt = slotCounts[s.key] || 0;
+        const mark = (cnt > 0 && reflectedCounts[s.key] === cnt) ? " ✔" : "";
+        return `<option value="${s.key}">${escapeHtml(s.key)}（現在 ${cnt}ケース${mark}）</option>`;
+    }).join("");
+    sel.value = currentSlot;
+
+    document.getElementById("irep-count-input").value = String(slotCounts[currentSlot] || 0);
+    updateIrepModalLink();
+    document.getElementById("irep-modal").style.display = "flex";
+}
+
+function closeIReporterModal() {
+    document.getElementById("irep-modal").style.display = "none";
+}
+
+function onIrepSlotChange() {
+    const slotKey = document.getElementById("irep-slot-select").value;
+    document.getElementById("irep-count-input").value = String(slotCounts[slotKey] || 0);
+    updateIrepModalLink();
+}
+
+function updateIrepModalLink() {
+    const slotKey = document.getElementById("irep-slot-select").value;
+    const rawVal = document.getElementById("irep-count-input").value.trim();
+    const slotDef = TIME_SLOTS.find(s => s.key === slotKey);
+    const preview = document.getElementById("irep-target-preview");
+    const zeroWarn = document.getElementById("irep-zero-warn");
+    const link = document.getElementById("irep-open-link");
+
+    const parsed = Number(rawVal);
+    const isValid = rawVal !== "" && Number.isInteger(parsed) && parsed >= 0;
+
+    if (!slotDef || !isValid) {
+        preview.innerText = "0以上の整数を入力してください";
+        zeroWarn.style.display = "none";
+        link.href = "#";
+        link.style.opacity = "0.5";
+        return;
+    }
+
+    link.style.opacity = "1";
+    preview.innerText = `書き込み先：${slotDef.cluster} = ${parsed}`;
+    link.href = buildIReporterSetClusterUrl(slotKey, parsed);
+
+    if (parsed === 0) {
+        zeroWarn.style.display = "block";
+        zeroWarn.innerText = "⚠️ 0ケースで上書きします。よろしいですか？";
+    } else if (reflectedCounts[slotKey] === parsed) {
+        zeroWarn.style.display = "block";
+        zeroWarn.innerText = "ℹ️ 前回反映した値と同じです（再度上書きします）";
+    } else {
+        zeroWarn.style.display = "none";
+    }
+}
+
+function handleIReporterLaunch(event) {
+    if (isLocked) {
+        event.preventDefault();
+        return false;
+    }
+    const slotKey = document.getElementById("irep-slot-select").value;
+    const rawVal = document.getElementById("irep-count-input").value.trim();
+    const parsed = Number(rawVal);
+    if (rawVal === "" || !Number.isInteger(parsed) || parsed < 0) {
+        event.preventDefault();
+        alert("良品ケース数には0以上の整数を入力してください。");
+        return false;
+    }
+
+    const url = buildIReporterSetClusterUrl(slotKey, parsed);
+    if (!url) {
+        event.preventDefault();
+        alert("反映先の枠が不正です。");
+        return false;
+    }
+
+    event.currentTarget.href = url;
+    currentSlot = slotKey;
+    slotCounts[slotKey] = parsed;
+    reflectedCounts[slotKey] = parsed;
+    saveSlotState();
+    updateCountDisplay();
+
+    setTimeout(() => {
+        closeIReporterModal();
+    }, 200);
+    return true;
+}
+
+// ==========================================
+// 枠別カウント修正モーダル
+// ==========================================
+
+function openCountModal() {
+    if (isLocked || masterSetMode) return;
+    renderCountModalRows();
+    const fromSel = document.getElementById("move-from-select");
+    const toSel = document.getElementById("move-to-select");
+    const opts = TIME_SLOTS.map(s => `<option value="${s.key}">${escapeHtml(s.key)}</option>`).join("");
+    fromSel.innerHTML = opts;
+    toSel.innerHTML = opts;
+    fromSel.value = currentSlot;
+    const curIdx = TIME_SLOTS.findIndex(s => s.key === currentSlot);
+    toSel.value = TIME_SLOTS[(curIdx + 1) % TIME_SLOTS.length].key;
+    document.getElementById("count-modal").style.display = "flex";
+}
+
+function closeCountModal() {
+    document.getElementById("count-modal").style.display = "none";
+}
+
+function renderCountModalRows() {
+    const container = document.getElementById("count-slot-rows");
+    if (!container) return;
+    container.innerHTML = TIME_SLOTS.map(s => {
+        const cnt = slotCounts[s.key] || 0;
+        let badgeCls = "cnt-badge cnt-badge-none";
+        let badgeTxt = "-";
+        if (cnt > 0 && reflectedCounts[s.key] === cnt) {
+            badgeCls = "cnt-badge cnt-badge-done";
+            badgeTxt = "反映済";
+        } else if (cnt > 0) {
+            badgeCls = "cnt-badge cnt-badge-wait";
+            badgeTxt = "未反映";
+        }
+        return `
+            <div class="count-slot-row">
+                <div>
+                    <div class="count-slot-name">${escapeHtml(s.key)}</div>
+                    <div style="font-size:0.75rem; color:#64748b;">${escapeHtml(s.cluster)}</div>
+                </div>
+                <div class="count-slot-controls">
+                    <button type="button" class="cnt-adj-btn" onclick="adjustSlotCount('${s.key}', -1)">−</button>
+                    <span class="cnt-adj-val">${cnt}</span>
+                    <button type="button" class="cnt-adj-btn" onclick="adjustSlotCount('${s.key}', 1)">＋</button>
+                    <span class="${badgeCls}">${badgeTxt}</span>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+function adjustSlotCount(slotKey, delta) {
+    if (isLocked) return;
+    const next = Math.max(0, (slotCounts[slotKey] || 0) + delta);
+    slotCounts[slotKey] = next;
+    saveSlotState();
+    updateCountDisplay();
+    renderCountModalRows();
+}
+
+function moveSlotCount() {
+    const fromKey = document.getElementById("move-from-select").value;
+    const toKey = document.getElementById("move-to-select").value;
+    if (fromKey === toKey) {
+        alert("移動元と移動先が同じ枠です。");
+        return;
+    }
+    const moveVal = slotCounts[fromKey] || 0;
+    if (moveVal <= 0) {
+        alert(`「${fromKey}」に移動できるケース数がありません。`);
+        return;
+    }
+    if (!confirm(`「${fromKey}」の ${moveVal}ケース を「${toKey}」へ加算移動しますか？`)) return;
+    slotCounts[toKey] = (slotCounts[toKey] || 0) + moveVal;
+    slotCounts[fromKey] = 0;
+    currentSlot = toKey;
+    saveSlotState();
+    updateCountDisplay();
+    renderCountModalRows();
+}
+
+function unlock() {
+    const input = document.getElementById("pw-input").value;
+    const currentPassword = getDevicePassword();
+
+    if (input === currentPassword) {
+        isLocked = false;
+        isProcessing = false;
+        masterSetMode = false;
+        pendingMaster = null;
+        updateMasterControlUI();
+        document.getElementById("lock-overlay").style.display = "none";
+        document.getElementById("pw-input").value = "";
+        document.body.className = "";
+        document.getElementById("status-display").style.fontSize = "";
+        document.getElementById("status-display").innerText = "READY";
+    } else {
+        alert("パスワードが違います");
+        document.getElementById("pw-input").value = "";
+    }
+}
+
+function saveLog(res) {
+    const now = new Date();
+    logs.push({
+        date: now.toLocaleDateString(),
+        time: now.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit", second:"2-digit"}),
+        master: sanitizeText(activeMaster.name),
+        result: res
+    });
+    localStorage.setItem("kb_v19_logs", JSON.stringify(logs));
+    renderRecentLogs();
+}
+
+function saveMasters() {
+    localStorage.setItem("kb_v19_masters", JSON.stringify(masters));
+    renderEditList();
+    updateMasterControlUI();
+}
+
+function renderEditList() {
+    document.getElementById("edit-list").innerHTML = masters.map((m, i) => `
+        <div style="border-bottom:2px solid #ddd; padding:12px; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+                <b style="font-size:1.3rem;">${escapeHtml(m.name)}</b><br>
+                <span style="font-size:0.85rem; color:${m.guideCode ? '#28a745' : '#dc3545'}; font-weight:bold;">
+                    ${m.guideCode ? '✔ かんばん・照合ガイド両方登録済' : '⚠️ 照合ガイド未登録（要再登録）'}
+                </span>
+            </div>
+            <button onclick="deleteMaster(${i})" style="color:red; background:none; border:2px solid red; padding:8px 14px; border-radius:8px; font-weight:bold;">削除</button>
+        </div>
+    `).join("") || '<div style="color:#888; text-align:center; padding:15px;">登録されたマスターはありません</div>';
+}
+
+function deleteMaster(i) {
+    if (confirm("削除しますか？")) {
+        const removed = masters[i];
+        masters.splice(i, 1);
+        if (activeMaster && removed && activeMaster.name === removed.name && activeMaster.kanbanCode === removed.kanbanCode && activeMaster.guideCode === removed.guideCode) {
+            activeMaster = null;
+            document.getElementById("info-label").innerText = "生産中の製品";
+            document.getElementById("target-info").innerText = "未選択";
+            saveSlotState();
+        }
+        saveMasters();
+    }
+}
+
+function renderRecentLogs() {
+    const recent = logs.slice(-3).reverse();
+    document.getElementById("recent-logs").innerHTML = recent.map(l => `
+        <div class="log-item"><span><b style="color:${l.result==='OK'?'#28a745':(l.result==='CALL'?'#e67e22':'#dc3545')}">[${l.result}]</b> ${l.time}</span><span>${escapeHtml(l.master)}</span></div>
+    `).join("") || '<div style="color:#999; text-align:center; padding-top:40px;">履歴なし</div>';
+}
+
+function toggleModal(id) {
+    if (isLocked) return;
+    const m = document.getElementById(id);
+    const willOpen = (m.style.display !== "flex");
+    m.style.display = willOpen ? "flex" : "none";
+    if (willOpen && id === "mgmt-modal") {
+        resetRegisterStep();
+        renderEditList();
+    }
+    if (willOpen && id === "log-modal") {
+        document.getElementById("current-email-display").innerText = `現在の報告先メアド：${getReportEmail()}`;
+        renderAnalysis();
+    }
+}
+
+function renderAnalysis() {
+    const stats = {}; let totalOk = 0; let totalNg = 0;
+    logs.forEach(l => {
+        if (l.result === "CALL") return;
+        const key = `${l.date}__${l.master}`;
+        if (!stats[key]) stats[key] = { ok: 0, ng: 0 };
+        if (l.result === "OK") { stats[key].ok++; totalOk++; } else { stats[key].ng++; totalNg++; }
+    });
+    let html = `<b>累計：</b> <span style="color:#28a745">OK ${totalOk}</span> / <span style="color:#dc3545">NG ${totalNg}</span><hr>`;
+    html += `<table style="width:100%; border-collapse:collapse; font-size:1.1rem;"><tr><th>日付</th><th>製品</th><th>OK</th><th>NG</th></tr>`;
+    Object.keys(stats).reverse().forEach(k => {
+        const [d, m] = k.split("__");
+        html += `<tr style="border-bottom:1px solid #ddd; text-align:center;"><td style="padding:10px">${d}</td><td style="text-align:left">${escapeHtml(m)}</td><td>${stats[k].ok}</td><td style="color:red">${stats[k].ng}</td></tr>`;
+    });
+    html += `</table>`;
+    document.getElementById("summary-dashboard").innerHTML = html;
+    document.getElementById("full-log-list").innerHTML = logs.slice(-30).reverse().map(l => `<div style="padding:10px; border-bottom:1px solid #eee; font-size:1rem;">[${escapeHtml(l.result)}] ${escapeHtml(l.date)} ${escapeHtml(l.time)} - ${escapeHtml(l.master)}</div>`).join("");
+}
+
+function clearLogs() {
+    const input = prompt("履歴を削除するにはパスワードを入力してください:");
+    if (input === null) return;
+    
+    const currentPassword = getDevicePassword();
+
+    if (input === currentPassword) {
+        if (confirm("本当に全ての履歴を削除しますか？")) {
+            logs = [];
+            localStorage.setItem("kb_v19_logs", "[]");
+            renderRecentLogs();
+            renderAnalysis();
+            alert("履歴を削除しました。");
+        }
+    } else {
+        alert("パスワードが違います。");
+    }
+}
+
+function confirmFinish() {
+    if (isLocked) return;
+    const unreflected = getUnreflectedSummary();
+    const msg = unreflected.length > 0
+        ? `i-Reporterへ未反映の良品ケース数があります：\n${unreflected.join("\n")}\n\nこのまま生産を終了しますか？（すべての枠カウントがリセットされます）`
+        : "生産を終了しますか？\n（すべての枠カウントもリセットされます）";
+    if (confirm(msg)) {
+        activeMaster = null;
+        pendingMaster = null;
+        isInterval = false;
+        masterSetMode = false;
+        updateMasterControlUI();
+
+        document.getElementById("info-label").innerText = "生産中の製品";
+        document.getElementById("target-info").innerText = "未選択";
+        document.body.className = "";
+        document.getElementById("status-display").style.fontSize = "";
+        document.getElementById("status-display").innerText = "READY";
+        resetCount(true);
+    }
+}
+
+// ==========================================
+// 月末自動メール送信（履歴削除あり）＆ 手動メール送信（履歴保持）
+// ==========================================
+
+setInterval(() => {
+    checkAutoMonthlyReport();
+}, 60000);
+
+function checkAutoMonthlyReport() {
+    if (logs.length === 0 || isSendingReport) return;
+
+    const now = new Date();
+    const currentYM = `${now.getFullYear()}/${now.getMonth() + 1}`;
+
+    // ① 先月以前のデータが残っているか（月替わり検知）
+    const firstLogParts = (logs[0].date || "").split("/");
+    let isPastMonthData = false;
+    if (firstLogParts.length >= 2) {
+        const logYM = `${firstLogParts[0]}/${parseInt(firstLogParts[1], 10)}`;
+        if (logYM !== currentYM) {
+            isPastMonthData = true;
+        }
+    }
+
+    // ② 今日が月末日かつ23:00以降か
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const isEndOfMonthNight = (tomorrow.getDate() === 1 && now.getHours() >= 23);
+
+    if (isPastMonthData || isEndOfMonthNight) {
+        executeSendReport(true);
+    }
+}
+
+function manualSendReport() {
+    if (logs.length === 0) {
+        alert("送信する履歴データがありません。");
+        return;
+    }
+    const email = getReportEmail();
+    if (!confirm(`以下の宛先に確認用のExcelレポートをメール送信しますか？\n（※緊急・確認用のため、送信後も端末内の履歴は削除されません）\n\n宛先：${email}`)) {
+        return;
+    }
+    executeSendReport(false);
+}
+
+async function executeSendReport(isAuto) {
+    if (isSendingReport || logs.length === 0) return;
+    isSendingReport = true;
+
+    const btn = document.getElementById("btn-send-mail");
+    if (btn) {
+        btn.disabled = true;
+        btn.innerText = "⏳ メール送信中...";
+    }
+
+    const payload = {
+        action: "sendReport",
+        email: getReportEmail(),
+        deviceName: sanitizeText(localStorage.getItem("kb_v19_device_name")) || "未設定端末",
+        logs: logs
+    };
 
     try {
-        await startCamera();
-        statusText.innerText = "AIエンジンを準備中...";
-        
-        ocrWorker = await Tesseract.createWorker();
-        await ocrWorker.loadLanguage('eng');
-        await ocrWorker.initialize('eng');
-        await ocrWorker.setParameters({
-            tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-',
-            tessedit_pageseg_mode: 7, // ★追加：1行だけを読み取るモード（精度向上）
+        await fetch(GAS_WEBAPP_URL, {
+            method: "POST",
+            mode: "no-cors",
+            cache: "no-store",
+            headers: {
+                "Content-Type": "text/plain;charset=utf-8"
+            },
+            body: JSON.stringify(payload)
         });
 
-        statusText.innerText = "赤い枠に刻印をかざしてください";
-        statusText.style.color = "#28a745";
+        await new Promise(resolve => setTimeout(resolve, 2500));
+
+        if (isAuto) {
+            logs = [];
+            localStorage.setItem("kb_v19_logs", "[]");
+            renderRecentLogs();
+            renderAnalysis();
+            alert(`月末の照合レポートを「${payload.email}」へ自動送信し、履歴をリセットしました。`);
+        } else {
+            alert(`「${payload.email}」へ確認用Excelレポートの送信リクエストを完了しました。\n数秒後にメールが届きます（※履歴は残っています）。`);
+        }
     } catch (err) {
-        statusText.innerText = "エラー: " + (err.message || String(err));
+        console.error("メール送信エラー:", err);
+        if (!isAuto) {
+            alert(`メール送信に失敗しました。\n詳細: ${err.message}\n（※Wi-Fi接続を確認してください）`);
+        }
+    } finally {
+        isSendingReport = false;
+        if (btn) {
+            btn.disabled = false;
+            btn.innerText = "✉️ メール送信";
+        }
+    }
+}
+
+// ==========================================
+// 管理者呼び出し・各種設定
+// ==========================================
+
+function triggerIphoneShortcut(statusMessage) {
+    const productName = activeMaster ? sanitizeText(activeMaster.name) : "製品未選択";
+    try {
+        const now = new Date();
+        const callLog = {
+            date: now.toLocaleDateString(),
+            time: now.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit", second:"2-digit"}),
+            master: `⚠️管理者呼び出し (${productName})`,
+            result: "CALL"
+        };
+        logs.push(callLog);
+        localStorage.setItem("kb_v19_logs", JSON.stringify(logs));
+        if (typeof renderRecentLogs === "function") { renderRecentLogs(); }
+    } catch (e) {
+        console.error("Log error:", e);
+    }
+
+    // --- LINE通知を起動（Android用） ---
+    sendNotification(statusMessage || "【呼び出し】管理者を呼んでいます");
+
+    // --- iPhoneショートカットを起動 ---
+    const deviceName = sanitizeText(localStorage.getItem("kb_v19_device_name")) || "未設定端末";
+    const shortcutMsg = `【${deviceName}】\n${sanitizeText(statusMessage) || "管理者を呼んでいます"}\n(対象: ${productName})`;
+
+    const shortcutName = encodeURIComponent("QR通知");
+    const text = safeEncodeShortcutText(shortcutMsg);
+    setTimeout(() => {
+        window.location.href = `shortcuts://run-shortcut?name=${shortcutName}&input=text&text=${text}`;
+    }, 100);
+
+    setTimeout(() => {
+        const overlay = document.getElementById("admin-lock-overlay");
+        if (overlay) { overlay.style.display = "flex"; }
+        
+        let pass = "";
+        const currentPassword = getDevicePassword();
+
+        while (pass !== currentPassword) {
+            pass = prompt("【作業中断中】\n管理者の解除パスワードを入力してください：");
+            if (pass === null) pass = ""; 
+        }
+        
+        if (overlay) { overlay.style.display = "none"; }
+        alert("ロックを解除しました。");
+    }, 1000);
+}
+
+function setDeviceName() {
+    const currentName = localStorage.getItem("kb_v19_device_name") || "";
+    const newName = prompt("この端末の設置場所（例：Aライン、1号機など）を入力してください", currentName);
+    
+    if (newName !== null && sanitizeText(newName) !== "") {
+        localStorage.setItem("kb_v19_device_name", sanitizeText(newName));
+        alert(`この端末を「${sanitizeText(newName)}」として登録しました。\n通知やメール報告の際にこの名前が使用されます。`);
     }
 }
 
-async function startCamera() {
-    const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 640 } },
-        audio: false 
-    });
-    video.srcObject = stream;
-    video.setAttribute("playsinline", true);
-    video.setAttribute("autoplay", true);
-    video.muted = true;
-    await video.play();
-    requestAnimationFrame(processFrame);
-}
-
-function processFrame() {
-    if (video.readyState === video.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
-        canvasElement.width = video.videoWidth;
-        canvasElement.height = video.videoHeight;
-        
-        // 映像全体を描画
-        ctx.drawImage(video, 0, 0, canvasElement.width, canvasElement.height);
-        
-        // 1. 全体を白黒化
-        let imageData = ctx.getImageData(0, 0, canvasElement.width, canvasElement.height);
-        let data = imageData.data;
-        let threshold = parseInt(thresholdSlider.value);
-
-        for (let i = 0; i < data.length; i += 4) {
-            let brightness = (data[i] * 0.299) + (data[i+1] * 0.587) + (data[i+2] * 0.114);
-            // コントラストを少し強めてから2値化
-            let color = brightness < threshold ? 0 : 255;
-            data[i] = data[i+1] = data[i+2] = color;
-        }
-        ctx.putImageData(imageData, 0, 0);
-
-        // 2. 赤い枠の部分だけを切り取ってAIに渡す（処理高速化＆ノイズ除去）
-        let cropW = canvasElement.width * 0.8;
-        let cropH = canvasElement.height * 0.25;
-        let cropX = canvasElement.width * 0.1;
-        let cropY = canvasElement.height * 0.375;
-
-        cropCanvas.width = cropW;
-        cropCanvas.height = cropH;
-        cropCtx.drawImage(canvasElement, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
-
-        // 3. AIによる読み取り
-        if (ocrWorker && !isProcessing && statusText.style.color === "rgb(40, 167, 69)") {
-            isProcessing = true;
-            ocrWorker.recognize(cropCanvas).then(({ data: { text } }) => {
-                let cleanText = text.replace(/[^A-Za-z0-9-]/g, '').trim();
-                // 2文字以上のアルファベット/数字が読めた時だけ表示
-                if (cleanText.length >= 2) {
-                    resultBox.innerText = cleanText;
-                }
-                isProcessing = false;
-            }).catch(e => {
-                isProcessing = false;
-            });
-        }
+function setReportEmail() {
+    const currentEmail = getReportEmail();
+    const newEmail = prompt("照合レポートの送信先メールアドレスを入力してください", currentEmail);
+    
+    if (newEmail !== null && sanitizeText(newEmail) !== "") {
+        localStorage.setItem("kb_v19_report_email", sanitizeText(newEmail));
+        alert(`報告先メールアドレスを「${sanitizeText(newEmail)}」に変更しました。`);
     }
-    requestAnimationFrame(processFrame);
 }
+
+function setDevicePassword() {
+    const currentPw = getDevicePassword();
+    
+    const inputCurrent = prompt("現在の管理者解除パスワードを入力してください。");
+    if (inputCurrent === null) return;
+    
+    if (inputCurrent !== currentPw) {
+        alert("現在のパスワードが違います。変更はキャンセルされました。");
+        return;
+    }
+    
+    const newPw = prompt("新しい管理者解除パスワードを入力してください。");
+    if (newPw === null || newPw.trim() === "") {
+        alert("無効な入力です。変更はキャンセルされました。");
+        return;
+    }
+    
+    const confirmPw = prompt("確認のため、もう一度新しいパスワードを入力してください。");
+    if (confirmPw === null) return;
+    
+    if (newPw !== confirmPw) {
+        alert("入力された新しいパスワードが一致しません。変更はキャンセルされました。");
+        return;
+    }
+    
+    localStorage.setItem("kb_v19_password", newPw.trim());
+    alert(`管理者解除パスワードを「${newPw.trim()}」に変更しました。`);
+}
+
+function sendNotification(messageText) {
+    const deviceName = sanitizeText(localStorage.getItem("kb_v19_device_name")) || "未設定端末";
+    const productName = activeMaster ? sanitizeText(activeMaster.name) : "製品未選択";
+    const finalMessage = `【${deviceName}】\n${sanitizeText(messageText)}\n(対象: ${productName})`;
+
+    fetch(GAS_WEBAPP_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ message: finalMessage })
+    }).catch(e => console.error("通知送信エラー:", e));
+}
+
+// ページ読み込み時の初期化
+loadSlotState();
+renderEditList(); 
+renderRecentLogs();
+updateMasterControlUI();
+updateCountDisplay();
 </script>
+
+<!-- 管理者ロックオーバーレイ -->
+<div id="admin-lock-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; color: #fff; z-index: 999999; text-align: center; flex-direction: column; justify-content: center; align-items: center; font-family: sans-serif;">
+    <div style="padding: 20px;">
+        <h1 style="color: #ffc107; font-size: 2.5rem; margin-bottom: 20px;">⚠️ 管理者呼び出し中</h1>
+        <p style="font-size: 1.5rem; line-height: 1.6;">
+            管理者が来るまで<br>
+            <span style="color: #f44336; font-weight: bold;">作業を中断すること</span>
+        </p>
+        <p style="margin-top: 50px; color: #888;">(管理者が解除パスワードを入力してください)</p>
+    </div>
+</div>
 </body>
 </html>
