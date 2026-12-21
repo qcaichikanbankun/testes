@@ -115,7 +115,6 @@
         .irep-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
         .irep-row label { font-weight: bold; font-size: 1rem; white-space: nowrap; }
         .irep-row select, .irep-row input { flex: 1; max-width: 240px; padding: 10px 12px; font-size: 1.25rem; font-weight: 900; border: 2px solid #007bff; border-radius: 10px; text-align: center; }
-        .irep-readonly-val { flex: 1; max-width: 240px; padding: 10px 12px; font-size: 1.35rem; font-weight: 900; border: 2px solid #cbd5e1; border-radius: 10px; background: #f1f5f9; color: #1e293b; text-align: center; box-sizing: border-box; }
         .irep-preview { background: #e8f5e9; border: 2px solid #28a745; color: #1b5e20; padding: 10px; border-radius: 10px; text-align: center; font-size: 1.15rem; font-weight: 900; margin-bottom: 10px; word-break: break-all; }
         .irep-warn { background: #fff3cd; border: 2px solid #ffc107; color: #664d03; padding: 10px; border-radius: 10px; font-size: 0.95rem; font-weight: bold; line-height: 1.4; margin-bottom: 14px; }
         .irep-warn-danger { background: #f8d7da; border: 2px solid #dc3545; color: #842029; padding: 8px 10px; border-radius: 10px; font-size: 0.95rem; font-weight: bold; margin-bottom: 10px; text-align: center; display: none; }
@@ -220,7 +219,7 @@
         </div>
     </div>
 
-    <!-- i-Reporter反映確認モーダル（数量は読み取り専用） -->
+    <!-- i-Reporter反映確認モーダル -->
     <div id="irep-modal" class="overlay-modal">
         <div class="overlay-card">
             <h2>📤 i-Reporter 加工日報へ反映</h2>
@@ -233,11 +232,11 @@
                 <select id="irep-slot-select" onchange="onIrepSlotChange()"></select>
             </div>
             <div class="irep-row">
-                <label>良品ケース数</label>
-                <div id="irep-count-display" class="irep-readonly-val">0 ケース</div>
+                <label for="irep-count-input">良品ケース数</label>
+                <input type="number" id="irep-count-input" min="0" step="1" inputmode="numeric" oninput="updateIrepModalLink()">
             </div>
             <div style="font-size:0.8rem; color:#64748b; text-align:right; margin:-4px 0 10px;">
-                ※数量を修正する場合は、反映後に i-Reporter 側で行ってください
+                ※数を変更して反映すると、照合君のその枠の数も同じ値に揃います
             </div>
             <div class="irep-preview" id="irep-target-preview">書き込み先：前残良品ケース数 = 0</div>
             <div class="irep-warn-danger" id="irep-zero-warn"></div>
@@ -1238,7 +1237,7 @@ function resetCount(resetSlot = true) {
 }
 
 // ==========================================
-// i-Reporter 反映確認モーダル（setcluster:／数量は読み取り専用）
+// i-Reporter 反映確認モーダル（setcluster:）
 // ==========================================
 
 function openIReporterModal() {
@@ -1261,6 +1260,7 @@ function openIReporterModal() {
     }).join("");
     sel.value = currentSlot;
 
+    document.getElementById("irep-count-input").value = String(slotCounts[currentSlot] || 0);
     updateIrepModalLink();
     document.getElementById("irep-modal").style.display = "flex";
 }
@@ -1270,24 +1270,24 @@ function closeIReporterModal() {
 }
 
 function onIrepSlotChange() {
+    const slotKey = document.getElementById("irep-slot-select").value;
+    document.getElementById("irep-count-input").value = String(slotCounts[slotKey] || 0);
     updateIrepModalLink();
 }
 
 function updateIrepModalLink() {
     const slotKey = document.getElementById("irep-slot-select").value;
+    const rawVal = document.getElementById("irep-count-input").value.trim();
     const slotDef = TIME_SLOTS.find(s => s.key === slotKey);
-    const countDisplay = document.getElementById("irep-count-display");
     const preview = document.getElementById("irep-target-preview");
     const zeroWarn = document.getElementById("irep-zero-warn");
     const link = document.getElementById("irep-open-link");
 
-    const parsed = slotCounts[slotKey] || 0;
-    if (countDisplay) {
-        countDisplay.innerText = `${parsed} ケース`;
-    }
+    const parsed = Number(rawVal);
+    const isValid = rawVal !== "" && Number.isInteger(parsed) && parsed >= 0;
 
-    if (!slotDef) {
-        preview.innerText = "反映先の枠が不正です";
+    if (!slotDef || !isValid) {
+        preview.innerText = "0以上の整数を入力してください";
         zeroWarn.style.display = "none";
         link.href = "#";
         link.style.opacity = "0.5";
@@ -1315,7 +1315,13 @@ function handleIReporterLaunch(event) {
         return false;
     }
     const slotKey = document.getElementById("irep-slot-select").value;
-    const parsed = slotCounts[slotKey] || 0;
+    const rawVal = document.getElementById("irep-count-input").value.trim();
+    const parsed = Number(rawVal);
+    if (rawVal === "" || !Number.isInteger(parsed) || parsed < 0) {
+        event.preventDefault();
+        alert("良品ケース数には0以上の整数を入力してください。");
+        return false;
+    }
 
     const url = buildIReporterSetClusterUrl(slotKey, parsed);
     if (!url) {
@@ -1326,6 +1332,7 @@ function handleIReporterLaunch(event) {
 
     event.currentTarget.href = url;
     currentSlot = slotKey;
+    slotCounts[slotKey] = parsed;
     reflectedCounts[slotKey] = parsed;
     saveSlotState();
     updateCountDisplay();
