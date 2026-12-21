@@ -359,7 +359,7 @@ function getReportEmail() {
 }
 
 const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbygIaJkKy_GaMmDm9NvJAKbLrmoQYD_f88XpRbPbs9fmbRGW-oYgxzI9WALxwZO9nm-aQ/exec";
-const SCAN_INTERVAL_MS = 30000;
+const SCAN_INTERVAL_MS = 3; // クールタイムＷＡＩＴ
 const ANALYSIS_INTERVAL = 180; // QR解析を行う間隔（ミリ秒）
 const CROP_RATIO = 0.80;       // 解析領域の比率（中央80%：端寄りでも読みやすく高精細に解析）
 const MAX_CROP_SIZE = 720;     // 解析用クロップ画像の最大一辺px
