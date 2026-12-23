@@ -15,6 +15,7 @@
         body.ng { background:#dc3545 !important; }
         body.wait { background:#444 !important; }
         body.guide-wait { background:#d39e00 !important; }
+        body.slot-wait { background:#1e3a5f !important; }
 
         /* 判定表示 */
         #status-display { font-size: clamp(3.4rem, 9.5vh, 6.8rem); font-weight: 900; height: 1.05em; text-shadow: 6px 6px 12px rgba(0,0,0,0.9); text-align: center; line-height: 1.0; flex-shrink: 0; margin-top: 6px; }
@@ -85,6 +86,20 @@
         /* メインパネル */
         .main-panel { background-color: #ffffff; width: 95%; margin: 8px auto calc(8px + var(--safe-area-bottom)); border-radius: 15px; padding-bottom: 4px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); overflow: hidden; flex-shrink: 0; }
 
+        /* クォーター未選択時の案内バナー */
+        #slot-prompt {
+            display: none;
+            margin: 8px 10px 0;
+            padding: 5px 8px;
+            background: #fff7ed;
+            border: 2px solid #f97316;
+            border-radius: 8px;
+            color: #c2410c;
+            font-size: 0.9rem;
+            font-weight: 900;
+            text-align: center;
+        }
+
         /* 時間帯枠選択バー（前残〜5Q） */
         .slot-bar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; padding: 10px 10px 2px; background: #ffffff; }
         .slot-btn {
@@ -100,6 +115,12 @@
         .slot-btn.is-reflected .slot-cnt { color: #15803d; }
         .slot-btn.active { border-color: #0056b3; background: #007bff; color: #fff; box-shadow: 0 2px 6px rgba(0,123,255,0.4); }
         .slot-btn.active .slot-cnt { color: #ffeb3b; }
+        .slot-bar.needs-select .slot-btn { animation: slotPulse 1.4s ease-in-out infinite; }
+        .slot-bar.needs-select .slot-btn:not(.is-reflected):not(.has-unreflected) { border-color: #f97316; }
+        @keyframes slotPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.55); }
+            50% { box-shadow: 0 0 0 4px rgba(249, 115, 22, 0); }
+        }
 
         /* ボタンエリア */
         .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 12px 12px; background: #ffffff; }
@@ -107,18 +128,21 @@
         .btn-irep { grid-column: 1 / -1; height: 54px; font-size: 1.1rem; font-weight: 900; background: #198754; color: #fff; letter-spacing: 0.02em; }
         .btn-irep.reflected { background: #0d6efd; }
 
-        /* 確認モーダル・枠別修正モーダル */
+        /* 確認モーダル・枠別修正モーダル・マスター編集モーダル */
         .overlay-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.72); display: none; justify-content: center; align-items: center; z-index: 6000; padding: 16px; box-sizing: border-box; }
+        #master-edit-modal { z-index: 6500; }
         .overlay-card { background: #fff; color: #222; width: 100%; max-width: 500px; border-radius: 18px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); max-height: 92vh; overflow-y: auto; }
+        #master-edit-modal .overlay-card { max-width: 600px; }
         .overlay-card h2 { margin: 0 0 12px; font-size: 1.35rem; text-align: center; }
         .irep-info-box { background: #f4f7f9; border: 2px solid #cbd5e1; border-radius: 12px; padding: 12px; margin-bottom: 14px; }
         .irep-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
         .irep-row label { font-weight: bold; font-size: 1rem; white-space: nowrap; }
         .irep-row select, .irep-row input { flex: 1; max-width: 240px; padding: 10px 12px; font-size: 1.25rem; font-weight: 900; border: 2px solid #007bff; border-radius: 10px; text-align: center; }
+        .irep-row input:disabled { background: #e2e8f0; border-color: #cbd5e1; color: #64748b; }
         .irep-preview { background: #e8f5e9; border: 2px solid #28a745; color: #1b5e20; padding: 10px; border-radius: 10px; text-align: center; font-size: 1.15rem; font-weight: 900; margin-bottom: 10px; word-break: break-all; }
         .irep-warn { background: #fff3cd; border: 2px solid #ffc107; color: #664d03; padding: 10px; border-radius: 10px; font-size: 0.95rem; font-weight: bold; line-height: 1.4; margin-bottom: 14px; }
         .irep-warn-danger { background: #f8d7da; border: 2px solid #dc3545; color: #842029; padding: 8px 10px; border-radius: 10px; font-size: 0.95rem; font-weight: bold; margin-bottom: 10px; text-align: center; display: none; }
-        .irep-confirm-btn { display: flex; align-items: center; justify-content: center; width: 100%; height: 58px; background: #198754; color: #fff; text-decoration: none; border-radius: 12px; font-size: 1.2rem; font-weight: 900; box-shadow: 0 3px 8px rgba(25,135,84,0.35); margin-bottom: 10px; box-sizing: border-box; }
+        .irep-confirm-btn { display: flex; align-items: center; justify-content: center; width: 100%; height: 58px; background: #198754; color: #fff; text-decoration: none; border-radius: 12px; font-size: 1.2rem; font-weight: 900; box-shadow: 0 3px 8px rgba(25,135,84,0.35); margin-bottom: 10px; box-sizing: border-box; border: none; cursor: pointer; }
         .irep-cancel-btn { width: 100%; height: 48px; background: #e9ecef; color: #333; border: none; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer; }
         .count-slot-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 6px; border-bottom: 1px solid #e2e8f0; gap: 6px; }
         .count-slot-name { font-weight: 900; font-size: 1rem; min-width: 48px; }
@@ -133,6 +157,160 @@
         .move-controls { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
         .move-controls select { flex: 1; padding: 8px; font-size: 1rem; font-weight: bold; border-radius: 8px; border: 1px solid #94a3b8; }
         .move-btn { padding: 8px 14px; background: #007bff; color: #fff; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: bold; cursor: pointer; white-space: nowrap; }
+
+        /* 照合モード切替・指定桁エディタ */
+        .mode-toggle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        .mode-btn {
+            padding: 10px 8px;
+            border-radius: 10px;
+            border: 2px solid #94a3b8;
+            background: #fff;
+            color: #334155;
+            font-size: 0.95rem;
+            font-weight: 900;
+            cursor: pointer;
+            line-height: 1.25;
+        }
+        .mode-btn small { display: block; font-size: 0.72rem; font-weight: 700; opacity: 0.85; margin-top: 2px; }
+        .mode-btn.active { border-color: #007bff; background: #e7f1ff; color: #0056b3; }
+
+        .range-editor {
+            background: #fff;
+            border: 2px solid #94a3b8;
+            border-radius: 12px;
+            padding: 10px;
+            margin: 10px 0 12px;
+            text-align: left;
+        }
+        .diff-summary {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 0.88rem;
+            font-weight: bold;
+            color: #1e293b;
+            line-height: 1.4;
+            margin-bottom: 8px;
+        }
+        .diff-summary.warn { background: #fff7ed; border-color: #fb923c; color: #9a3412; }
+        .cand-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .cand-btn {
+            padding: 6px 9px;
+            border-radius: 8px;
+            border: 2px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            font-size: 0.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: left;
+        }
+        .cand-btn.active { border-color: #16a34a; background: #dcfce7; color: #14532d; }
+        .cand-btn .cand-sub { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; font-weight: normal; opacity: 0.85; }
+
+        .bound-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+        .bound-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 6px; text-align: center; }
+        .bound-box label { display: block; font-size: 0.82rem; font-weight: 900; color: #334155; margin-bottom: 4px; }
+        .bound-stepper { display: flex; align-items: center; gap: 4px; }
+        .bound-step-btn { width: 34px; height: 36px; border-radius: 8px; border: 2px solid #94a3b8; background: #fff; color: #1e293b; font-size: 1.15rem; font-weight: 900; cursor: pointer; flex-shrink: 0; }
+        .bound-input { width: 100%; min-width: 0; height: 36px; border-radius: 8px; border: 2px solid #007bff; font-size: 1.05rem; font-weight: 900; text-align: center; box-sizing: border-box; }
+
+        .tap-mode-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; font-size: 0.82rem; font-weight: bold; color: #334155; }
+        .tap-pill { padding: 4px 10px; border-radius: 14px; border: 2px solid #cbd5e1; background: #f8fafc; color: #334155; font-size: 0.8rem; font-weight: 900; cursor: pointer; }
+        .tap-pill.active { border-color: #16a34a; background: #16a34a; color: #fff; }
+
+        .legend-row { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.75rem; font-weight: bold; color: #475569; margin-bottom: 5px; }
+        .legend-dot { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 3px; }
+
+        .char-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2px;
+            background: #f8fafc;
+            border: 2px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 6px;
+            max-height: 210px;
+            overflow-y: auto;
+            margin-bottom: 8px;
+        }
+        .char-cell {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 24px;
+            padding: 2px 1px;
+            border-radius: 5px;
+            border: 1px solid #cbd5e1;
+            background: #e2e8f0;
+            color: #475569;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .char-cell .c-idx { font-size: 0.58rem; line-height: 1; opacity: 0.75; margin-bottom: 1px; }
+        .char-cell .c-val { font-size: 0.9rem; font-weight: 900; line-height: 1.1; }
+        .char-cell.is-space .c-val { color: #64748b; font-weight: 700; }
+        .char-cell.is-diff { background: #fee2e2; border-color: #f87171; border-style: dashed; color: #991b1b; }
+        .char-cell.is-selected { background: #bbf7d0; border-color: #16a34a; color: #14532d; }
+        .char-cell.is-selected.is-diff { background: #fde68a; border-color: #dc2626; border-style: solid; color: #991b1b; }
+        .char-cell.is-bound { box-shadow: inset 0 0 0 2px #15803d; }
+
+        .slice-preview-box {
+            background: #e8f5e9;
+            border: 2px solid #28a745;
+            border-radius: 8px;
+            padding: 8px 10px;
+            color: #14532d;
+            font-size: 0.85rem;
+            font-weight: bold;
+            word-break: break-all;
+            margin-bottom: 6px;
+        }
+        .slice-preview-box .slice-mono {
+            display: block;
+            margin-top: 3px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.95rem;
+            font-weight: 900;
+            color: #064e3b;
+        }
+        .range-warn-box {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            color: #664d03;
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            line-height: 1.35;
+            display: none;
+        }
+        .range-warn-box.error { background: #f8d7da; border-color: #dc3545; color: #842029; }
+
+        .master-mode-badge {
+            display: inline-block;
+            font-size: 0.78rem;
+            font-weight: 900;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin: 3px 4px 2px 0;
+        }
+        .badge-exact { background: #e2e8f0; color: #334155; }
+        .badge-range { background: #dbeafe; color: #1d4ed8; }
+        .master-snippet {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.78rem;
+            color: #475569;
+            word-break: break-all;
+            margin-top: 2px;
+        }
+        .edit-meta-box { background: #f4f7f9; border: 2px solid #cbd5e1; border-radius: 12px; padding: 10px; margin-bottom: 10px; font-size: 0.9rem; font-weight: bold; color: #334155; line-height: 1.45; }
+        .edit-scan-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .edit-scan-btn { flex: 1 1 30%; padding: 8px 6px; border-radius: 8px; border: 2px solid #007bff; background: #fff; color: #007bff; font-size: 0.82rem; font-weight: 900; cursor: pointer; }
 
         /* NGロック用オーバーレイ */
         #lock-overlay { 
@@ -156,15 +334,16 @@
         
         /* 登録モーダル用スタイル */
         .mini-video-wrap { position: relative; width: 100%; max-width: 300px; aspect-ratio: 1 / 1; margin: 0 auto 12px; border-radius: 15px; overflow: hidden; border: 4px solid #333; background: #000; }
-        #mini-canvas { width: 100%; height: 100%; object-fit: cover; }
-        .step-banner { padding: 14px; border-radius: 12px; font-size: 1.3rem; font-weight: 900; margin-bottom: 12px; text-align: center; }
+        .mini-video-wrap canvas { width: 100%; height: 100%; object-fit: cover; }
+        .step-banner { padding: 12px; border-radius: 12px; font-size: 1.15rem; font-weight: 900; margin-bottom: 10px; text-align: center; line-height: 1.35; }
         .step-1 { background: #e3f2fd; color: #0d47a1; border: 2px solid #2196f3; }
         .step-2 { background: #fff8e1; color: #e65100; border: 2px solid #ff9800; }
         .step-3 { background: #e8f5e9; color: #1b5e20; border: 2px solid #4caf50; }
         .step-err { background: #ffebee; color: #b71c1c; border: 2px solid #f44336; }
-        .reg-status-row { display: flex; justify-content: space-around; margin-bottom: 12px; font-size: 0.95rem; font-weight: bold; gap: 6px; }
-        .badge-wait { background: #ddd; color: #555; padding: 6px 10px; border-radius: 20px; }
-        .badge-done { background: #28a745; color: #fff; padding: 6px 10px; border-radius: 20px; }
+        .reg-status-row { display: flex; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; font-size: 0.85rem; font-weight: bold; gap: 6px; }
+        .badge-wait { background: #ddd; color: #555; padding: 5px 9px; border-radius: 20px; }
+        .badge-done { background: #28a745; color: #fff; padding: 5px 9px; border-radius: 20px; }
+        .badge-skip { background: #ffedd5; color: #c2410c; padding: 5px 9px; border-radius: 20px; }
     </style>
 </head>
 <body>
@@ -181,7 +360,7 @@
     <div id="start-overlay" onclick="startApp()">アイレポテスト版wait時間戻すこと！</div>
     
     <div id="status-display">READY</div>
-    <div id="count-display" onclick="openCountModal()">前残: 0 ケース（合計 0）<span id="count-hint">修正</span></div>
+    <div id="count-display" onclick="openCountModal()">クォーター未選択（合計 0）<span id="count-hint">修正</span></div>
     
     <div class="video-container">
         <div class="camera-switch-btn" onclick="switchCamera()">🔄</div>
@@ -209,9 +388,10 @@
     <div class="log-display-area" id="recent-logs"></div>
 
     <div class="main-panel">
+        <div id="slot-prompt">▲ 照合するクォーターを選択してください</div>
         <div class="slot-bar" id="slot-bar"></div>
         <div class="btn-group">
-            <button class="btn-main btn-irep" id="btn-irep-reflect" onclick="openIReporterModal()">📤 日報へ反映（前残: 0ケース）</button>
+            <button class="btn-main btn-irep" id="btn-irep-reflect" onclick="openIReporterModal()">📤 日報へ反映（枠を選択して反映）</button>
             <button class="btn-main" onclick="toggleModal('mgmt-modal')" style="background: #007bff; color: white;">⚙️ マスター登録</button>
             <button class="btn-sub" onclick="toggleModal('log-modal')" style="background: #6c757d; color: white;">📊 照合履歴</button>
             <button class="btn-main" onclick="triggerIphoneShortcut('管理者を呼ぶ')" style="background: #ffc107; color: black;">🔔 管理者を呼ぶ</button>
@@ -238,7 +418,7 @@
             <div style="font-size:0.8rem; color:#64748b; text-align:right; margin:-4px 0 10px;">
                 ※数を変更して反映すると、照合君のその枠の数も同じ値に揃います
             </div>
-            <div class="irep-preview" id="irep-target-preview">書き込み先：前残良品ケース数 = 0</div>
+            <div class="irep-preview" id="irep-target-preview">反映する枠を選択してください</div>
             <div class="irep-warn-danger" id="irep-zero-warn"></div>
             <div class="irep-warn">
                 ⚠️ i-Reporter側で <b>対象製品の加工日報（入力画面）</b> が開かれていることを確認してから押してください。<br>
@@ -267,6 +447,84 @@
         </div>
     </div>
 
+    <!-- 登録済みマスター編集モーダル -->
+    <div id="master-edit-modal" class="overlay-modal">
+        <div class="overlay-card">
+            <h2>✏️ マスター編集</h2>
+
+            <div style="margin-bottom:10px;">
+                <label for="edit-product-name" style="display:block; font-size:0.9rem; font-weight:900; color:#334155; margin-bottom:4px;">品番 / 製品名</label>
+                <input type="text" id="edit-product-name" style="width:100%; padding:11px 12px; font-size:1.2rem; border-radius:10px; border:2px solid #007bff; font-weight:900; box-sizing:border-box;">
+            </div>
+
+            <div style="font-size:0.9rem; font-weight:900; color:#334155; margin-bottom:5px;">かんばん照合方式</div>
+            <div class="mode-toggle-row">
+                <button type="button" id="edit-mode-exact" class="mode-btn active" onclick="setEditMatchMode('exact')">完全一致<small>工程内かんばん等</small></button>
+                <button type="button" id="edit-mode-range" class="mode-btn" onclick="setEditMatchMode('range')">指定桁のみ一致<small>客先かんばん等</small></button>
+            </div>
+
+            <div class="edit-meta-box">
+                <div id="edit-qr-meta"></div>
+                <div class="edit-scan-btns">
+                    <button type="button" class="edit-scan-btn" onclick="startEditScan('kanban1')">📷 1枚目を読直</button>
+                    <button type="button" class="edit-scan-btn" id="edit-btn-scan-k2" onclick="startEditScan('kanban2')">📷 2枚目で比較</button>
+                    <button type="button" class="edit-scan-btn" onclick="startEditScan('guide')">📷 照合ガイド読直</button>
+                </div>
+            </div>
+
+            <!-- 編集モーダル内スキャン領域 -->
+            <div id="edit-scan-area" style="display:none; background:#f4f7f9; border:2px solid #007bff; border-radius:12px; padding:10px; margin-bottom:10px; text-align:center;">
+                <div id="edit-scan-banner" class="step-banner step-1">QRをかざしてください</div>
+                <div class="mini-video-wrap">
+                    <div class="camera-switch-btn" onclick="switchCamera()">🔄</div>
+                    <canvas id="edit-mini-canvas"></canvas>
+                </div>
+                <button type="button" onclick="cancelEditScan()" style="background:#e9ecef; border:1px solid #94a3b8; color:#334155; padding:8px 18px; border-radius:8px; font-weight:bold; cursor:pointer;">スキャンをキャンセル</button>
+            </div>
+
+            <!-- 指定桁範囲エディタ（編集用） -->
+            <div id="edit-range-area" class="range-editor" style="display:none;">
+                <div id="edit-diff-summary" class="diff-summary"></div>
+                <div id="edit-candidates" class="cand-wrap"></div>
+                <div class="bound-controls">
+                    <div class="bound-box">
+                        <label for="edit-start-input">開始桁（1文字目＝1）</label>
+                        <div class="bound-stepper">
+                            <button type="button" class="bound-step-btn" onclick="adjustRangeBound('edit', 'start', -1)">−</button>
+                            <input type="number" id="edit-start-input" class="bound-input" min="1" inputmode="numeric" oninput="onRangeInputChange('edit')">
+                            <button type="button" class="bound-step-btn" onclick="adjustRangeBound('edit', 'start', 1)">＋</button>
+                        </div>
+                    </div>
+                    <div class="bound-box">
+                        <label for="edit-end-input">終了桁</label>
+                        <div class="bound-stepper">
+                            <button type="button" class="bound-step-btn" onclick="adjustRangeBound('edit', 'end', -1)">−</button>
+                            <input type="number" id="edit-end-input" class="bound-input" min="1" inputmode="numeric" oninput="onRangeInputChange('edit')">
+                            <button type="button" class="bound-step-btn" onclick="adjustRangeBound('edit', 'end', 1)">＋</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="tap-mode-row">
+                    <span>文字マスをタップして設定：</span>
+                    <button type="button" id="edit-tap-start-btn" class="tap-pill active" onclick="setRangeTapTarget('edit', 'start')">開始桁</button>
+                    <button type="button" id="edit-tap-end-btn" class="tap-pill" onclick="setRangeTapTarget('edit', 'end')">終了桁</button>
+                </div>
+                <div class="legend-row">
+                    <span><i class="legend-dot" style="background:#bbf7d0; border:1px solid #16a34a;"></i>照合する桁</span>
+                    <span><i class="legend-dot" style="background:#fee2e2; border:1px dashed #f87171;"></i>2枚で変化</span>
+                    <span><i class="legend-dot" style="background:#e2e8f0; border:1px solid #cbd5e1;"></i>無視する桁</span>
+                    <span>（␣＝半角スペース）</span>
+                </div>
+                <div id="edit-char-grid" class="char-grid"></div>
+                <div id="edit-slice-preview" class="slice-preview-box"></div>
+                <div id="edit-range-warn" class="range-warn-box"></div>
+            </div>
+
+            <button type="button" class="irep-confirm-btn" onclick="saveEditedMaster()">💾 変更を保存する</button>
+            <button type="button" class="irep-cancel-btn" onclick="closeEditMasterModal()">キャンセル</button>
+        </div>
+    </div>
+
     <!-- マスター管理モーダル -->
     <div id="mgmt-modal" class="modal">
         <div class="modal-content">
@@ -278,27 +536,74 @@
 
             <!-- 自動ステップ登録ボックス -->
             <div style="padding:15px; background:#f4f7f9; border:2px solid #ccc; border-radius:15px; text-align:center; margin-bottom:20px;">
+                <div style="font-size:0.9rem; font-weight:900; color:#334155; margin-bottom:6px; text-align:left;">かんばん照合方式を選択して新規登録</div>
+                <div class="mode-toggle-row">
+                    <button type="button" id="reg-mode-exact" class="mode-btn active" onclick="setRegMatchMode('exact')">完全一致<small>工程内かんばん等</small></button>
+                    <button type="button" id="reg-mode-range" class="mode-btn" onclick="setRegMatchMode('range')">指定桁のみ一致<small>客先かんばん・2枚比較</small></button>
+                </div>
+
                 <div id="reg-step-banner" class="step-banner step-1">
                     ① かんばんのQRをかざしてください
                 </div>
 
-                <div class="reg-status-row">
-                    <span id="badge-kanban" class="badge-wait">① かんばん：未読込</span>
-                    <span id="badge-guide" class="badge-wait">② 照合ガイド：未読込</span>
-                </div>
+                <div id="reg-status-row" class="reg-status-row"></div>
 
                 <div id="reg-camera-area" class="mini-video-wrap">
                     <div class="camera-switch-btn" onclick="switchCamera()">🔄</div>
                     <canvas id="mini-canvas"></canvas>
                 </div>
 
-                <!-- STEP 3: 2種類のQR読込後に表示される入力フォーム -->
-                <div id="reg-name-area" style="display:none; margin-top:10px;">
-                    <input type="text" id="reg-product-name" placeholder="品番 / 製品名を入力" style="width:90%; padding:15px; font-size:1.4rem; border-radius:10px; border:2px solid #28a745; font-weight:bold; text-align:center; margin-bottom:12px;">
-                    <button class="btn-main" style="width:100%; padding:20px; background:#28a745; color:#fff; font-size:1.3rem; font-weight:bold;" onclick="confirmRegisterMaster()">✅ この内容で登録する</button>
+                <!-- 客先かんばん2枚目スキップボタン -->
+                <button type="button" id="reg-skip-2nd-btn" onclick="skipSecondKanban()" style="display:none; width:100%; padding:10px; margin-bottom:8px; border-radius:10px; border:2px solid #f97316; background:#fff7ed; color:#c2410c; font-weight:900; font-size:0.95rem; cursor:pointer;">
+                    2枚目をスキップ（1枚のみで手動指定）
+                </button>
+
+                <!-- 指定桁範囲エディタ（新規登録用） -->
+                <div id="reg-range-area" class="range-editor" style="display:none;">
+                    <div id="reg-diff-summary" class="diff-summary"></div>
+                    <div id="reg-candidates" class="cand-wrap"></div>
+                    <div class="bound-controls">
+                        <div class="bound-box">
+                            <label for="reg-start-input">開始桁（1文字目＝1）</label>
+                            <div class="bound-stepper">
+                                <button type="button" class="bound-step-btn" onclick="adjustRangeBound('reg', 'start', -1)">−</button>
+                                <input type="number" id="reg-start-input" class="bound-input" min="1" inputmode="numeric" oninput="onRangeInputChange('reg')">
+                                <button type="button" class="bound-step-btn" onclick="adjustRangeBound('reg', 'start', 1)">＋</button>
+                            </div>
+                        </div>
+                        <div class="bound-box">
+                            <label for="reg-end-input">終了桁</label>
+                            <div class="bound-stepper">
+                                <button type="button" class="bound-step-btn" onclick="adjustRangeBound('reg', 'end', -1)">−</button>
+                                <input type="number" id="reg-end-input" class="bound-input" min="1" inputmode="numeric" oninput="onRangeInputChange('reg')">
+                                <button type="button" class="bound-step-btn" onclick="adjustRangeBound('reg', 'end', 1)">＋</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tap-mode-row">
+                        <span>文字マスをタップして設定：</span>
+                        <button type="button" id="reg-tap-start-btn" class="tap-pill active" onclick="setRangeTapTarget('reg', 'start')">開始桁</button>
+                        <button type="button" id="reg-tap-end-btn" class="tap-pill" onclick="setRangeTapTarget('reg', 'end')">終了桁</button>
+                    </div>
+                    <div class="legend-row">
+                        <span><i class="legend-dot" style="background:#bbf7d0; border:1px solid #16a34a;"></i>照合する桁</span>
+                        <span><i class="legend-dot" style="background:#fee2e2; border:1px dashed #f87171;"></i>2枚で変化</span>
+                        <span><i class="legend-dot" style="background:#e2e8f0; border:1px solid #cbd5e1;"></i>無視する桁</span>
+                        <span>（␣＝半角スペース）</span>
+                    </div>
+                    <div id="reg-char-grid" class="char-grid"></div>
+                    <div id="reg-slice-preview" class="slice-preview-box"></div>
+                    <div id="reg-range-warn" class="range-warn-box"></div>
                 </div>
 
-                <button type="button" onclick="resetRegisterStep()" style="margin-top:12px; background:none; border:1px solid #888; color:#555; padding:8px 16px; border-radius:8px; font-size:0.95rem; font-weight:bold;">
+                <!-- 最終ステップ: 品番入力フォーム -->
+                <div id="reg-name-area" style="display:none; margin-top:10px;">
+                    <div id="reg-exact-info" style="display:none; font-size:0.9rem; font-weight:bold; color:#1b5e20; margin-bottom:8px;"></div>
+                    <input type="text" id="reg-product-name" placeholder="品番 / 製品名を入力" style="width:92%; padding:14px; font-size:1.35rem; border-radius:10px; border:2px solid #28a745; font-weight:bold; text-align:center; margin-bottom:12px; box-sizing:border-box;">
+                    <button type="button" class="btn-main" style="width:100%; padding:20px; background:#28a745; color:#fff; font-size:1.3rem; font-weight:bold;" onclick="confirmRegisterMaster()">✅ この内容で登録する</button>
+                </div>
+
+                <button type="button" onclick="resetRegisterStep()" style="margin-top:12px; background:none; border:1px solid #888; color:#555; padding:8px 16px; border-radius:8px; font-size:0.95rem; font-weight:bold; cursor:pointer;">
                     ↺ 読込を最初からやり直す
                 </button>
             </div>
@@ -339,6 +644,8 @@ if ('serviceWorker' in navigator) {
 // ==========================================
 // QR制御文字・文字化け除去＆URL安全エンコード
 // ==========================================
+
+// 完全一致・照合ガイド用（従来互換：制御文字・文字化け除去＋前後空白削除）
 function sanitizeText(str) {
     if (!str) return "";
     return String(str)
@@ -349,6 +656,23 @@ function sanitizeText(str) {
         // URIエンコードエラーを引き起こす孤立サロゲートを除去
         .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF]/g, "")
         .trim();
+}
+
+// 指定桁一致用（固定長QRの桁ズレを防ぐため前後・途中の空白を保持し、制御文字・文字化けのみ除去）
+function sanitizeRangeText(str) {
+    if (!str) return "";
+    return String(str)
+        .replace(/[\x00-\x1F\x7F]/g, "")
+        .replace(/\uFFFD/g, "")
+        .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF]/g, "");
+}
+
+function formatDisplayChar(ch) {
+    return ch === " " ? "␣" : ch;
+}
+
+function formatVisibleSlice(str) {
+    return String(str || "").replace(/ /g, "␣");
 }
 
 function safeEncodeShortcutText(str) {
@@ -388,6 +712,8 @@ const canvasElement = document.getElementById("canvas");
 const canvas = canvasElement.getContext("2d", { willReadFrequently: true });
 const miniCanvasElement = document.getElementById("mini-canvas");
 const miniCanvas = miniCanvasElement.getContext("2d");
+const editMiniCanvasElement = document.getElementById("edit-mini-canvas");
+const editMiniCanvas = editMiniCanvasElement.getContext("2d");
 
 // 中央クロップ解析専用のオフスクリーンキャンバス
 const cropCanvasElement = document.createElement("canvas");
@@ -430,6 +756,172 @@ function escapeHtml(str) {
         .replace(/'/g, "&#39;");
 }
 
+function normalizeMasterRecord(m) {
+    if (!m || typeof m !== "object") {
+        return { name: "", kanbanCode: "", kanbanCode2: "", guideCode: "", matchMode: "exact", matchStart: 1, matchEnd: 0 };
+    }
+    const matchMode = (m.matchMode === "range") ? "range" : "exact";
+    const kanbanCode = (matchMode === "range")
+        ? sanitizeRangeText(m.kanbanCode || m.code || "")
+        : sanitizeText(m.kanbanCode || m.code || "");
+    const kanbanCode2 = (matchMode === "range" && m.kanbanCode2)
+        ? sanitizeRangeText(m.kanbanCode2)
+        : "";
+    const guideCode = sanitizeText(m.guideCode || "");
+    const len = kanbanCode.length;
+    let matchStart = Number(m.matchStart);
+    let matchEnd = Number(m.matchEnd);
+    if (matchMode === "range") {
+        if (!Number.isInteger(matchStart) || matchStart < 1) matchStart = 1;
+        if (!Number.isInteger(matchEnd) || matchEnd < matchStart) matchEnd = len;
+        if (len > 0) {
+            matchStart = Math.min(matchStart, len);
+            matchEnd = Math.min(matchEnd, len);
+        }
+    } else {
+        matchStart = 1;
+        matchEnd = len;
+    }
+    return {
+        name: sanitizeText(m.name || ""),
+        kanbanCode: kanbanCode,
+        kanbanCode2: kanbanCode2,
+        guideCode: guideCode,
+        matchMode: matchMode,
+        matchStart: matchStart,
+        matchEnd: matchEnd
+    };
+}
+
+function getMasterMatchModeLabel(m) {
+    if (m && m.matchMode === "range") {
+        const len = Math.max(0, m.matchEnd - m.matchStart + 1);
+        return `指定桁：${m.matchStart}〜${m.matchEnd}桁（${len}文字）`;
+    }
+    return "完全一致";
+}
+
+function isKanbanMatch(master, rawRangeQr, exactQr) {
+    if (!master) return false;
+    if (master.matchMode === "range") {
+        const base = sanitizeRangeText(master.kanbanCode);
+        const start = Number(master.matchStart);
+        const end = Number(master.matchEnd);
+        if (!base || !Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start || end > base.length) {
+            return false;
+        }
+        const scanned = sanitizeRangeText(rawRangeQr);
+        if (scanned.length < end) return false;
+        return scanned.slice(start - 1, end) === base.slice(start - 1, end);
+    }
+    return sanitizeText(exactQr) === sanitizeText(master.kanbanCode);
+}
+
+// ==========================================
+// 2枚比較・指定桁範囲計算＆UI共通ヘルパー
+// ==========================================
+
+function computeRangeDiff(str1, str2) {
+    const s1 = String(str1 || "");
+    const s2 = String(str2 || "");
+    const hasSecond = (s2.length > 0);
+    const maxLen = Math.max(s1.length, s2.length);
+    const minLen = Math.min(s1.length, s2.length);
+    const diffMask = new Array(s1.length).fill(false);
+    const diffRanges = [];
+    const sameRuns = [];
+
+    if (!hasSecond) {
+        return {
+            hasSecond: false,
+            minLen: s1.length,
+            maxLen: s1.length,
+            lengthDiff: false,
+            diffCount: 0,
+            diffMask,
+            diffRanges,
+            sameRuns: s1.length > 0 ? [{ start: 1, end: s1.length, len: s1.length }] : [],
+            bestRun: s1.length > 0 ? { start: 1, end: s1.length, len: s1.length } : null
+        };
+    }
+
+    let diffCount = 0;
+    for (let i = 0; i < s1.length; i++) {
+        if (i >= minLen || s1[i] !== s2[i]) {
+            diffMask[i] = true;
+            diffCount++;
+        }
+    }
+    if (s2.length > s1.length) {
+        diffCount += (s2.length - s1.length);
+    }
+
+    let runStart = null;
+    let runType = null;
+    for (let i = 0; i < s1.length; i++) {
+        const t = diffMask[i] ? "diff" : "same";
+        if (runType === null) {
+            runType = t;
+            runStart = i + 1;
+        } else if (t !== runType) {
+            const runObj = { start: runStart, end: i, len: i - runStart + 1 };
+            if (runType === "same") sameRuns.push(runObj);
+            else diffRanges.push(runObj);
+            runType = t;
+            runStart = i + 1;
+        }
+    }
+    if (runType !== null) {
+        const runObj = { start: runStart, end: s1.length, len: s1.length - runStart + 1 };
+        if (runType === "same") sameRuns.push(runObj);
+        else diffRanges.push(runObj);
+    }
+
+    let bestRun = null;
+    sameRuns.forEach(r => {
+        if (!bestRun || r.len > bestRun.len) {
+            bestRun = r;
+        }
+    });
+
+    return {
+        hasSecond: true,
+        minLen,
+        maxLen,
+        lengthDiff: s1.length !== s2.length,
+        diffCount,
+        diffMask,
+        diffRanges,
+        sameRuns,
+        bestRun
+    };
+}
+
+function findDiffPositionsInRange(diffMask, start, end) {
+    const pos = [];
+    for (let p = start; p <= end; p++) {
+        if (diffMask[p - 1]) pos.push(p);
+    }
+    return pos;
+}
+
+function formatPositionRanges(positions) {
+    if (!positions.length) return "";
+    const groups = [];
+    let s = positions[0];
+    let prev = positions[0];
+    for (let i = 1; i < positions.length; i++) {
+        if (positions[i] === prev + 1) {
+            prev = positions[i];
+        } else {
+            groups.push(s === prev ? `${s}` : `${s}〜${prev}`);
+            s = prev = positions[i];
+        }
+    }
+    groups.push(s === prev ? `${s}` : `${s}〜${prev}`);
+    return groups.join(", ") + "桁";
+}
+
 function createEmptySlotCounts() {
     const obj = {};
     TIME_SLOTS.forEach(s => { obj[s.key] = 0; });
@@ -448,19 +940,15 @@ function buildIReporterSetClusterUrl(slotKey, count) {
     return `jp.co.cimtops.ireporter.setcluster://${encodeURIComponent(slotDef.cluster)}=${encodeURIComponent(String(count))}`;
 }
 
-let currentSlot = "前残";
+let currentSlot = ""; // 初期状態は未選択（選択忘れ防止）
 let slotCounts = createEmptySlotCounts();
 let reflectedCounts = createEmptyReflectedCounts();
 let lastAnalysisTime = 0;
 let animFrameId = null;
 
-// 既存データとの互換性を保ちつつ読み込み（kanbanCode / guideCode）＋制御文字クリーニング
-let rawMasters = JSON.parse(localStorage.getItem("kb_v19_masters")) || [];
-let masters = rawMasters.map(m => ({
-    name: sanitizeText(m.name),
-    kanbanCode: sanitizeText(m.kanbanCode || m.code || ""),
-    guideCode: sanitizeText(m.guideCode || "")
-}));
+// 既存データとの互換性を保ちつつ読み込み（matchMode / matchStart / matchEnd / kanbanCode2）
+let rawMasters = JSON.parse(localStorage.getItem("kb_v19_masters"));
+let masters = (Array.isArray(rawMasters) ? rawMasters : []).map(m => normalizeMasterRecord(m));
 let logs = JSON.parse(localStorage.getItem("kb_v19_logs")) || [];
 
 let activeMaster = null;
@@ -488,8 +976,10 @@ function loadSlotState() {
         const state = JSON.parse(raw);
         if (!state || typeof state !== "object") return;
 
-        if (TIME_SLOTS.some(s => s.key === state.currentSlot)) {
+        if (state.currentSlot && TIME_SLOTS.some(s => s.key === state.currentSlot)) {
             currentSlot = state.currentSlot;
+        } else {
+            currentSlot = "";
         }
         TIME_SLOTS.forEach(s => {
             const v = state.slotCounts ? Number(state.slotCounts[s.key]) : 0;
@@ -500,11 +990,17 @@ function loadSlotState() {
         });
 
         if (state.activeMasterName) {
-            const found = masters.find(m =>
-                m.name === sanitizeText(state.activeMasterName) &&
-                (!state.activeKanbanCode || m.kanbanCode === sanitizeText(state.activeKanbanCode)) &&
-                (!state.activeGuideCode || m.guideCode === sanitizeText(state.activeGuideCode))
-            );
+            const found = masters.find(m => {
+                if (m.name !== sanitizeText(state.activeMasterName)) return false;
+                if (state.activeKanbanCode) {
+                    const cmpCode = (m.matchMode === "range")
+                        ? sanitizeRangeText(state.activeKanbanCode)
+                        : sanitizeText(state.activeKanbanCode);
+                    if (m.kanbanCode !== cmpCode) return false;
+                }
+                if (state.activeGuideCode && m.guideCode !== sanitizeText(state.activeGuideCode)) return false;
+                return true;
+            });
             if (found) {
                 activeMaster = found;
                 document.getElementById("info-label").innerText = "生産中の製品";
@@ -537,11 +1033,45 @@ let seenCount = 0;
 let masterSetMode = false; // 照合ガイドの読み取り待機フラグ
 let isSendingReport = false; // メール多重送信防止フラグ
 
-// マスター登録ステップ用の変数
-let regStep = 1; // 1:かんばん待ち, 2:照合ガイド待ち, 3:名前入力
+// 新規マスター登録ステップ用の変数
+let regMatchMode = "exact"; // "exact" | "range"
+let regStep = 1;
 let tempKanbanCode = "";
+let tempKanbanCode2 = "";
 let tempGuideCode = "";
+let regStart = 1;
+let regEnd = 1;
+let regTapTarget = "start";
 let regCooldown = false;
+
+// マスター編集モーダル用の変数
+let editIndex = -1;
+let editMatchMode = "exact";
+let editKanbanCode = "";
+let editKanbanCode2 = "";
+let editGuideCode = "";
+let editStart = 1;
+let editEnd = 1;
+let editTapTarget = "start";
+let editScanMode = ""; // "" | "kanban1" | "kanban2" | "guide"
+let editScanCooldown = false;
+
+// 待機時の画面表示（製品選択済み＆クォーター未選択なら選択を促す）
+function syncIdleStatusDisplay() {
+    if (isLocked || masterSetMode) return;
+    const statusEl = document.getElementById("status-display");
+    if (!statusEl) return;
+
+    if (activeMaster && !currentSlot) {
+        document.body.className = "slot-wait";
+        statusEl.style.fontSize = "clamp(2.4rem, 6.2vh, 4.2rem)";
+        statusEl.innerText = "枠を選択";
+    } else {
+        document.body.className = "";
+        statusEl.style.fontSize = "";
+        statusEl.innerText = "READY";
+    }
+}
 
 function playBeep(type) {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -555,6 +1085,14 @@ function playBeep(type) {
         const o2 = audioCtx.createOscillator(); o2.type = "triangle";
         o2.frequency.setValueAtTime(880, now + 0.15); g.gain.setValueAtTime(0.3, now + 0.15);
         o2.connect(g); o2.start(now + 0.15); o2.stop(now + 0.6);
+    } else if (type === "warn") {
+        // 注意音（NG警報と区別）
+        const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(440, now);
+        g.gain.setValueAtTime(0.25, now);
+        g.gain.linearRampToValueAtTime(0, now + 0.16);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now); o.stop(now + 0.18);
     } else {
         [0, 0.22].forEach(delay => {
             [150, 180].forEach(f => {
@@ -653,7 +1191,6 @@ async function initCamera(isAutoResume = false) {
     try {
         const s = await navigator.mediaDevices.getUserMedia(constraints);
 
-        // 取得途中で裏へ回ってしまった場合はすぐ破棄して次の復帰時にやり直す
         if (document.visibilityState === "hidden") {
             s.getTracks().forEach(track => track.stop());
             needsCameraRestartOnReturn = true;
@@ -670,7 +1207,6 @@ async function initCamera(isAutoResume = false) {
 
         const track = s.getVideoTracks()[0];
         if (track) {
-            // iOSが裏でトラックを強制終了した場合の自動復旧
             track.onended = () => {
                 if (appStarted && document.visibilityState === "visible") {
                     scheduleCameraResume(350);
@@ -678,7 +1214,6 @@ async function initCamera(isAutoResume = false) {
                     needsCameraRestartOnReturn = true;
                 }
             };
-            // 連続オートフォーカス対応カメラなら有効化（アウトカメラでの近接撮影強化）
             try {
                 if (typeof track.getCapabilities === "function") {
                     const caps = track.getCapabilities();
@@ -694,9 +1229,11 @@ async function initCamera(isAutoResume = false) {
         if (currentFacingMode === "user") {
             canvasElement.classList.add("mirror");
             miniCanvasElement.classList.add("mirror");
+            editMiniCanvasElement.classList.add("mirror");
         } else {
             canvasElement.classList.remove("mirror");
             miniCanvasElement.classList.remove("mirror");
+            editMiniCanvasElement.classList.remove("mirror");
         }
 
         needsCameraRestartOnReturn = false;
@@ -778,13 +1315,11 @@ function scanCenterCroppedQR() {
     const vh = video.videoHeight;
     if (!vw || !vh) return null;
 
-    // 正方形プレビュー（object-fit: cover）に対応する短辺基準の中央領域を算出
     const baseSize = Math.min(vw, vh);
     const cropSize = Math.floor(baseSize * CROP_RATIO);
     const cropX = Math.floor((vw - cropSize) / 2);
     const cropY = Math.floor((vh - cropSize) / 2);
 
-    // 解析用の出力サイズ（最大720pxで高精細かつ高速に処理）
     const targetSize = Math.min(cropSize, MAX_CROP_SIZE);
     if (cropCanvasElement.width !== targetSize || cropCanvasElement.height !== targetSize) {
         cropCanvasElement.width = targetSize;
@@ -801,11 +1336,19 @@ function scanCenterCroppedQR() {
     return jsQR(img.data, targetSize, targetSize, { inversionAttempts: "dontInvert" });
 }
 
+function drawMiniPreview(targetCanvasEl, targetCtx) {
+    targetCanvasEl.width = 400;
+    targetCanvasEl.height = 400;
+    const baseSize = Math.min(video.videoWidth, video.videoHeight);
+    const sx = Math.floor((video.videoWidth - baseSize) / 2);
+    const sy = Math.floor((video.videoHeight - baseSize) / 2);
+    targetCtx.drawImage(video, sx, sy, baseSize, baseSize, 0, 0, 400, 400);
+}
+
 function tick() {
     try {
         const now = Date.now();
 
-        // フレーム停止監視（iOSでイベントを出さずに映像だけ固まった場合の自動復旧）
         const vt = video.currentTime;
         if (vt !== lastVideoTime) {
             lastVideoTime = vt;
@@ -834,50 +1377,62 @@ function tick() {
             canvas.drawImage(video, 0, 0, canvasElement.width, canvasElement.height);
             
             const isMgmtOpen = (document.getElementById('mgmt-modal').style.display === 'flex');
+            const isEditOpen = (document.getElementById('master-edit-modal').style.display === 'flex');
             const isLogOpen = (document.getElementById('log-modal').style.display === 'flex');
             const isIrepOpen = (document.getElementById('irep-modal').style.display === 'flex');
             const isCountOpen = (document.getElementById('count-modal').style.display === 'flex');
 
-            if (isMgmtOpen && regStep < 3) {
-                miniCanvasElement.width = 400; miniCanvasElement.height = 400;
-                const baseSize = Math.min(video.videoWidth, video.videoHeight);
-                const sx = Math.floor((video.videoWidth - baseSize) / 2);
-                const sy = Math.floor((video.videoHeight - baseSize) / 2);
-                miniCanvas.drawImage(video, sx, sy, baseSize, baseSize, 0, 0, 400, 400);
+            const regFinalStep = (regMatchMode === "range") ? 4 : 3;
+            const isMgmtScanning = isMgmtOpen && !isEditOpen && regStep < regFinalStep;
+            const isEditScanning = isEditOpen && editScanMode !== "";
+
+            if (isMgmtScanning) {
+                drawMiniPreview(miniCanvasElement, miniCanvas);
+            }
+            if (isEditScanning) {
+                drawMiniPreview(editMiniCanvasElement, editMiniCanvas);
             }
 
             if (now - lastAnalysisTime > ANALYSIS_INTERVAL) {
                 lastAnalysisTime = now;
                 const code = scanCenterCroppedQR();
                 
-                const scannedData = (code && code.data) ? sanitizeText(code.data) : "";
+                const rawData = (code && code.data) ? code.data : "";
+                const scannedRange = sanitizeRangeText(rawData);
+                const scannedExact = sanitizeText(rawData);
 
-                if (scannedData !== "") {
-                    if (scannedData === lastSeenQR) { seenCount++; } else { lastSeenQR = scannedData; seenCount = 1; }
+                if (scannedExact !== "") {
+                    if (scannedRange === lastSeenQR) { seenCount++; } else { lastSeenQR = scannedRange; seenCount = 1; }
                     
                     if (seenCount >= 2) {
-                        // 1. マスター登録モーダルが開いている時の自動スキャン
-                        if (isMgmtOpen) {
-                            if (!regCooldown && (regStep === 1 || regStep === 2)) {
+                        // 1. マスター編集モーダル内のスキャン
+                        if (isEditOpen) {
+                            if (!editScanCooldown && editScanMode !== "") {
                                 seenCount = 0; lastSeenQR = "";
-                                handleAutoRegisterScan(scannedData);
+                                handleEditScan(scannedRange, scannedExact);
                             }
                         }
-                        // 2. メイン画面でのスキャン処理
+                        // 2. マスター新規登録モーダル内の自動スキャン
+                        else if (isMgmtOpen) {
+                            if (!regCooldown && regStep < regFinalStep) {
+                                seenCount = 0; lastSeenQR = "";
+                                handleAutoRegisterScan(scannedRange, scannedExact);
+                            }
+                        }
+                        // 3. メイン画面でのスキャン処理
                         else if (!isLogOpen && !isIrepOpen && !isCountOpen && !isProcessing && !isLocked && !isInterval) {
                             
-                            // ▼ マスター変更（照合ガイドQR読取待ち）モード ▼
+                            // ▼ マスター変更（照合ガイドQR読取待ち・常に完全一致） ▼
                             if (masterSetMode && pendingMaster) {
                                 isProcessing = true;
                                 seenCount = 0; lastSeenQR = "";
 
-                                if (scannedData === sanitizeText(pendingMaster.guideCode)) {
+                                if (scannedExact === sanitizeText(pendingMaster.guideCode)) {
                                     playBeep("ok");
                                     activeMaster = pendingMaster;
                                     pendingMaster = null;
                                     masterSetMode = false;
-                                    resetCount(false);
-                                    saveSlotState();
+                                    resetCount(true); // マスター変更時はクォーター未選択に戻す
 
                                     document.getElementById("info-label").innerText = "生産中の製品";
                                     document.getElementById("target-info").innerText = activeMaster.name;
@@ -890,9 +1445,7 @@ function tick() {
                                     setTimeout(() => {
                                         isProcessing = false;
                                         if (!masterSetMode) {
-                                            document.body.className = "";
-                                            document.getElementById("status-display").style.fontSize = "";
-                                            document.getElementById("status-display").innerText = "READY";
+                                            syncIdleStatusDisplay();
                                         }
                                     }, 1500);
 
@@ -914,14 +1467,30 @@ function tick() {
                                     }, 1500);
                                 }
                             }
-                            // ▼ 通常照合モード（かんばんQRとの照合） ▼
+                            // ▼ 通常照合モード（かんばんQRとの照合：完全一致 or 指定桁のみ一致） ▼
                             else if (!masterSetMode && activeMaster) {
-                                isProcessing = true;
-                                const ok = (scannedData === sanitizeText(activeMaster.kanbanCode));
-                                playBeep(ok ? "ok" : "ng");
-                                updateStatus(ok);
-                                saveLog(ok ? "OK" : "NG");
-                                seenCount = 0; lastSeenQR = "";
+                                if (!currentSlot) {
+                                    isProcessing = true;
+                                    seenCount = 0; lastSeenQR = "";
+                                    playBeep("warn");
+                                    document.body.className = "slot-wait";
+                                    document.getElementById("status-display").style.fontSize = "clamp(2.4rem, 6vh, 4rem)";
+                                    document.getElementById("status-display").innerText = "枠を選択！";
+
+                                    setTimeout(() => {
+                                        isProcessing = false;
+                                        if (!isLocked && !masterSetMode && !isInterval) {
+                                            syncIdleStatusDisplay();
+                                        }
+                                    }, 1000);
+                                } else {
+                                    isProcessing = true;
+                                    const ok = isKanbanMatch(activeMaster, scannedRange, scannedExact);
+                                    playBeep(ok ? "ok" : "ng");
+                                    updateStatus(ok);
+                                    saveLog(ok ? "OK" : "NG");
+                                    seenCount = 0; lastSeenQR = "";
+                                }
                             }
                         }
                     }
@@ -987,7 +1556,7 @@ function onSelectMaster() {
     if (isLocked) return;
 
     if (!selected.guideCode) {
-        alert("この製品には「照合ガイドQR」が登録されていません。\nマスター登録から一度削除して再登録してください。");
+        alert("この製品には「照合ガイドQR」が登録されていません。\nマスター登録の「編集」から照合ガイドを読み直すか、再登録してください。");
         return;
     }
 
@@ -1006,6 +1575,7 @@ function onSelectMaster() {
     isInterval = false;
 
     updateMasterControlUI();
+    renderSlotBar();
 
     document.body.className = "guide-wait";
     document.getElementById("status-display").style.fontSize = "3.5rem";
@@ -1020,67 +1590,416 @@ function cancelMasterChange() {
     isProcessing = false;
 
     updateMasterControlUI();
+    updateCountDisplay();
+    syncIdleStatusDisplay();
 
-    document.body.className = "";
-    document.getElementById("status-display").style.fontSize = "";
-    document.getElementById("status-display").innerText = "READY";
     document.getElementById("info-label").innerText = "生産中の製品";
     document.getElementById("target-info").innerText = activeMaster ? activeMaster.name : "未選択";
+}
+
+// ==========================================
+// 共通：指定桁エディタ描画・操作（新規登録 "reg" / 編集 "edit"）
+// ==========================================
+
+function getRangeCtx(prefix) {
+    if (prefix === "reg") {
+        return {
+            code1: tempKanbanCode,
+            code2: tempKanbanCode2,
+            start: regStart,
+            end: regEnd,
+            tapTarget: regTapTarget,
+            setRange: (s, e) => { regStart = s; regEnd = e; },
+            setTapTarget: (t) => { regTapTarget = t; }
+        };
+    }
+    return {
+        code1: editKanbanCode,
+        code2: editKanbanCode2,
+        start: editStart,
+        end: editEnd,
+        tapTarget: editTapTarget,
+        setRange: (s, e) => { editStart = s; editEnd = e; },
+        setTapTarget: (t) => { editTapTarget = t; }
+    };
+}
+
+function setRangeTapTarget(prefix, target) {
+    const ctx = getRangeCtx(prefix);
+    ctx.setTapTarget(target === "end" ? "end" : "start");
+    document.getElementById(`${prefix}-tap-start-btn`).classList.toggle("active", ctx.tapTarget === "start" || target !== "end");
+    document.getElementById(`${prefix}-tap-end-btn`).classList.toggle("active", target === "end");
+}
+
+function updateRangeView(prefix, syncInputs) {
+    const ctx = getRangeCtx(prefix);
+    const s1 = String(ctx.code1 || "");
+    const s2 = String(ctx.code2 || "");
+    const len = s1.length;
+
+    const summaryEl = document.getElementById(`${prefix}-diff-summary`);
+    const candsEl = document.getElementById(`${prefix}-candidates`);
+    const startInput = document.getElementById(`${prefix}-start-input`);
+    const endInput = document.getElementById(`${prefix}-end-input`);
+    const gridEl = document.getElementById(`${prefix}-char-grid`);
+    const previewEl = document.getElementById(`${prefix}-slice-preview`);
+    const warnEl = document.getElementById(`${prefix}-range-warn`);
+    const tapStartBtn = document.getElementById(`${prefix}-tap-start-btn`);
+    const tapEndBtn = document.getElementById(`${prefix}-tap-end-btn`);
+
+    tapStartBtn.classList.toggle("active", ctx.tapTarget === "start");
+    tapEndBtn.classList.toggle("active", ctx.tapTarget === "end");
+
+    if (len === 0) {
+        summaryEl.className = "diff-summary warn";
+        summaryEl.innerText = "かんばんQRデータがありません。「1枚目を読直」から読み込んでください。";
+        candsEl.innerHTML = "";
+        gridEl.innerHTML = "";
+        previewEl.innerHTML = "照合する文字列：なし";
+        warnEl.style.display = "none";
+        return;
+    }
+
+    startInput.max = String(len);
+    endInput.max = String(len);
+
+    if (syncInputs) {
+        startInput.value = String(ctx.start);
+        endInput.value = String(ctx.end);
+    }
+
+    const rawStart = startInput.value.trim();
+    const rawEnd = endInput.value.trim();
+    const pStart = Number(rawStart);
+    const pEnd = Number(rawEnd);
+    const isRangeValid = (
+        rawStart !== "" && rawEnd !== "" &&
+        Number.isInteger(pStart) && Number.isInteger(pEnd) &&
+        pStart >= 1 && pEnd >= pStart && pEnd <= len
+    );
+
+    if (isRangeValid) {
+        ctx.setRange(pStart, pEnd);
+    }
+
+    const diff = computeRangeDiff(s1, s2);
+
+    // 比較結果サマリー
+    if (!diff.hasSecond) {
+        summaryEl.className = "diff-summary";
+        summaryEl.innerText = `1枚のみで設定中（全${len}文字）。照合に使う開始桁〜終了桁を指定してください。`;
+        candsEl.innerHTML = "";
+    } else {
+        const lenNote = diff.lengthDiff
+            ? `⚠️ 文字数が異なります（1枚目: ${s1.length}文字 ／ 2枚目: ${s2.length}文字）`
+            : `2枚を比較済（各${len}文字）`;
+        const diffDesc = diff.diffRanges.length > 0
+            ? `変化した桁：${formatPositionRanges(diff.diffMask.map((d, idx) => d ? idx + 1 : 0).filter(Boolean))}（計${diff.diffCount}文字）`
+            : (diff.lengthDiff ? `末尾の文字数が異なります` : `1枚目と2枚目は同じ内容です`);
+        summaryEl.className = (diff.lengthDiff || diff.diffCount === 0 || !diff.bestRun) ? "diff-summary warn" : "diff-summary";
+        summaryEl.innerHTML = `${escapeHtml(lenNote)}<br>${escapeHtml(diffDesc)}`;
+
+        let cands = diff.sameRuns.filter(r => r.len >= 2);
+        if (cands.length === 0) cands = diff.sameRuns;
+        if (cands.length > 0) {
+            candsEl.innerHTML = cands.map(r => {
+                const isActive = isRangeValid && pStart === r.start && pEnd === r.end;
+                const isBest = diff.bestRun && r.start === diff.bestRun.start && r.end === diff.bestRun.end;
+                const rawSub = s1.slice(r.start - 1, r.end);
+                const shortSub = rawSub.length > 14 ? rawSub.slice(0, 14) + "…" : rawSub;
+                return `<button type="button" class="cand-btn ${isActive ? 'active' : ''}" onclick="applyRangeCandidate('${prefix}', ${r.start}, ${r.end})">${isBest ? '★最長 ' : ''}${r.start}〜${r.end}桁 (${r.len}文字)<span class="cand-sub">${escapeHtml(formatVisibleSlice(shortSub))}</span></button>`;
+            }).join("");
+        } else {
+            candsEl.innerHTML = "";
+        }
+    }
+
+    // 1文字ずつのグリッド描画
+    let gridHtml = "";
+    for (let i = 0; i < len; i++) {
+        const pos = i + 1;
+        const ch = s1[i];
+        const isSpace = (ch === " ");
+        const isDiff = diff.hasSecond && diff.diffMask[i];
+        const isSelected = isRangeValid && pos >= pStart && pos <= pEnd;
+        const isBound = isRangeValid && (pos === pStart || pos === pEnd);
+        const cls = ["char-cell"];
+        if (isSpace) cls.push("is-space");
+        if (isDiff) cls.push("is-diff");
+        if (isSelected) cls.push("is-selected");
+        if (isBound) cls.push("is-bound");
+        gridHtml += `<div class="${cls.join(" ")}" onclick="onTapCharCell('${prefix}', ${pos})"><span class="c-idx">${pos}</span><span class="c-val">${escapeHtml(formatDisplayChar(ch))}</span></div>`;
+    }
+    gridEl.innerHTML = gridHtml;
+
+    // 抽出文字列プレビュー＆警告
+    if (!isRangeValid) {
+        previewEl.innerHTML = `開始桁・終了桁は 1〜${len} の整数（開始 ≦ 終了）で入力してください`;
+        warnEl.className = "range-warn-box error";
+        warnEl.style.display = "block";
+        warnEl.innerText = `⚠️ 入力値が範囲外です（1〜${len}桁で指定してください）。`;
+        return;
+    }
+
+    const slice = s1.slice(pStart - 1, pEnd);
+    previewEl.innerHTML = `照合する文字列（${pStart}〜${pEnd}桁 ／ ${slice.length}文字）：<span class="slice-mono">${escapeHtml(formatVisibleSlice(slice))}</span>`;
+
+    const warnings = [];
+    if (diff.hasSecond) {
+        const overlapped = findDiffPositionsInRange(diff.diffMask, pStart, pEnd);
+        if (overlapped.length > 0) {
+            warnings.push(`⚠️ 選択中の範囲に、1枚目と2枚目で変化した桁（${formatPositionRanges(overlapped)}）が含まれています。別時刻のかんばんがNGになる可能性があります。`);
+        }
+        if (diff.lengthDiff) {
+            warnings.push(`⚠️ 2枚で文字数が異なるため、可変長QRの場合は桁がズレる恐れがあります。固定長か確認してください。`);
+        }
+        if (diff.diffCount === 0) {
+            warnings.push(`ℹ️ 比較した2枚に違いがありませんでした。日付・納入時刻・便など変化する箇所を含めないよう手動で絞ってください。`);
+        }
+    }
+
+    if (warnings.length > 0) {
+        warnEl.className = "range-warn-box";
+        warnEl.style.display = "block";
+        warnEl.innerHTML = warnings.map(w => escapeHtml(w)).join("<br>");
+    } else {
+        warnEl.style.display = "none";
+    }
+}
+
+function onRangeInputChange(prefix) {
+    updateRangeView(prefix, false);
+}
+
+function adjustRangeBound(prefix, which, delta) {
+    const ctx = getRangeCtx(prefix);
+    const len = ctx.code1.length;
+    if (len === 0) return;
+    let s = Number(document.getElementById(`${prefix}-start-input`).value);
+    let e = Number(document.getElementById(`${prefix}-end-input`).value);
+    if (!Number.isInteger(s) || s < 1 || s > len) s = ctx.start || 1;
+    if (!Number.isInteger(e) || e < 1 || e > len) e = ctx.end || len;
+
+    if (which === "start") {
+        s = Math.max(1, Math.min(len, s + delta));
+        if (s > e) e = s;
+    } else {
+        e = Math.max(1, Math.min(len, e + delta));
+        if (e < s) s = e;
+    }
+    ctx.setRange(s, e);
+    updateRangeView(prefix, true);
+}
+
+function applyRangeCandidate(prefix, start, end) {
+    const ctx = getRangeCtx(prefix);
+    ctx.setRange(start, end);
+    updateRangeView(prefix, true);
+}
+
+function onTapCharCell(prefix, pos) {
+    const ctx = getRangeCtx(prefix);
+    const len = ctx.code1.length;
+    if (len === 0 || pos < 1 || pos > len) return;
+
+    let s = Number(document.getElementById(`${prefix}-start-input`).value);
+    let e = Number(document.getElementById(`${prefix}-end-input`).value);
+    if (!Number.isInteger(s) || s < 1 || s > len) s = 1;
+    if (!Number.isInteger(e) || e < 1 || e > len) e = len;
+
+    if (ctx.tapTarget === "start") {
+        s = pos;
+        if (s > e) e = s;
+        ctx.setRange(s, e);
+        ctx.setTapTarget("end"); // 2タップで開始→終了を素早く指定
+    } else {
+        e = pos;
+        if (e < s) s = e;
+        ctx.setRange(s, e);
+        ctx.setTapTarget("start");
+    }
+    updateRangeView(prefix, true);
 }
 
 // ==========================================
 // 自動ステップ方式のマスター登録
 // ==========================================
 
-function handleAutoRegisterScan(qrData) {
-    const banner = document.getElementById("reg-step-banner");
-    const cleanedQr = sanitizeText(qrData);
+function setRegMatchMode(mode) {
+    const next = (mode === "range") ? "range" : "exact";
+    if (regMatchMode === next) return;
+    regMatchMode = next;
+    resetRegisterStep();
+}
 
+function updateRegModeButtonsAndBadges() {
+    document.getElementById("reg-mode-exact").classList.toggle("active", regMatchMode === "exact");
+    document.getElementById("reg-mode-range").classList.toggle("active", regMatchMode === "range");
+
+    const row = document.getElementById("reg-status-row");
+    if (regMatchMode === "exact") {
+        const kDone = Boolean(tempKanbanCode);
+        const gDone = Boolean(tempGuideCode);
+        row.innerHTML =
+            `<span class="${kDone ? 'badge-done' : 'badge-wait'}">① かんばん：${kDone ? '読込済' : '未読込'}</span>` +
+            `<span class="${gDone ? 'badge-done' : 'badge-wait'}">② 照合ガイド：${gDone ? '読込済' : '未読込'}</span>`;
+    } else {
+        const k1Done = Boolean(tempKanbanCode);
+        const k2Done = Boolean(tempKanbanCode2);
+        const k2Skipped = (regStep >= 3 && !k2Done);
+        const gDone = Boolean(tempGuideCode);
+        const k2Cls = k2Done ? 'badge-done' : (k2Skipped ? 'badge-skip' : 'badge-wait');
+        const k2Txt = k2Done ? '読込済' : (k2Skipped ? 'スキップ' : '未読込');
+        row.innerHTML =
+            `<span class="${k1Done ? 'badge-done' : 'badge-wait'}">① かんばん1：${k1Done ? '読込済' : '未読込'}</span>` +
+            `<span class="${k2Cls}">② かんばん2：${k2Txt}</span>` +
+            `<span class="${gDone ? 'badge-done' : 'badge-wait'}">③ 照合ガイド：${gDone ? '読込済' : '未読込'}</span>`;
+    }
+}
+
+function skipSecondKanban() {
+    if (regMatchMode !== "range" || regStep !== 2) return;
+    tempKanbanCode2 = "";
+    regStep = 3;
+    document.getElementById("reg-skip-2nd-btn").style.display = "none";
+    const banner = document.getElementById("reg-step-banner");
+    banner.className = "step-banner step-2";
+    banner.innerText = "③ 照合ガイドのQRをかざしてください";
+    updateRegModeButtonsAndBadges();
+}
+
+function handleAutoRegisterScan(rawRangeQr, exactQr) {
+    const banner = document.getElementById("reg-step-banner");
+
+    if (regMatchMode === "exact") {
+        if (regStep === 1) {
+            tempKanbanCode = exactQr;
+            regStep = 2;
+            playBeep("ok");
+            updateRegModeButtonsAndBadges();
+
+            banner.className = "step-banner step-2";
+            banner.innerText = "② 照合ガイドのQRをかざしてください";
+
+            regCooldown = true;
+            setTimeout(() => { regCooldown = false; }, 900);
+
+        } else if (regStep === 2) {
+            if (exactQr === sanitizeText(tempKanbanCode)) {
+                playBeep("ng");
+                banner.className = "step-banner step-err";
+                banner.innerText = "⚠️ かんばんと同じQRです！照合ガイドをかざしてください";
+
+                regCooldown = true;
+                setTimeout(() => {
+                    if (regMatchMode === "exact" && regStep === 2) {
+                        banner.className = "step-banner step-2";
+                        banner.innerText = "② 照合ガイドのQRをかざしてください";
+                    }
+                    regCooldown = false;
+                }, 1400);
+                return;
+            }
+
+            tempGuideCode = exactQr;
+            regStep = 3;
+            playBeep("ok");
+            updateRegModeButtonsAndBadges();
+
+            banner.className = "step-banner step-3";
+            banner.innerText = "③ 品番 / 製品名を入力して登録してください";
+
+            document.getElementById("reg-camera-area").style.display = "none";
+            document.getElementById("reg-range-area").style.display = "none";
+            document.getElementById("reg-exact-info").style.display = "block";
+            document.getElementById("reg-exact-info").innerText = `照合方式：完全一致（全${tempKanbanCode.length}文字）`;
+            document.getElementById("reg-name-area").style.display = "block";
+            document.getElementById("reg-product-name").value = "";
+            document.getElementById("reg-product-name").focus();
+        }
+        return;
+    }
+
+    // ▼ 指定桁のみ一致（客先かんばん・2枚比較） ▼
     if (regStep === 1) {
-        tempKanbanCode = cleanedQr;
+        tempKanbanCode = rawRangeQr;
         regStep = 2;
         playBeep("ok");
-
-        document.getElementById("badge-kanban").className = "badge-done";
-        document.getElementById("badge-kanban").innerText = "① かんばん：読込済";
+        updateRegModeButtonsAndBadges();
 
         banner.className = "step-banner step-2";
-        banner.innerText = "② 照合ガイドのQRをかざしてください";
+        banner.innerText = "② 同じ製品の2枚目のかんばんQRをかざしてください";
+        document.getElementById("reg-skip-2nd-btn").style.display = "block";
 
         regCooldown = true;
-        setTimeout(() => { regCooldown = false; }, 900);
+        setTimeout(() => { regCooldown = false; }, 1100);
 
     } else if (regStep === 2) {
-        if (cleanedQr === tempKanbanCode) {
-            playBeep("ng");
+        if (rawRangeQr === tempKanbanCode) {
+            playBeep("warn");
             banner.className = "step-banner step-err";
-            banner.innerText = "⚠️ かんばんと同じQRです！照合ガイドをかざしてください";
+            banner.innerText = "⚠️ 1枚目と全く同じ内容です！別ロット・別時刻のかんばんをかざしてください";
 
             regCooldown = true;
             setTimeout(() => {
-                if (regStep === 2) {
+                if (regMatchMode === "range" && regStep === 2) {
                     banner.className = "step-banner step-2";
-                    banner.innerText = "② 照合ガイドのQRをかざしてください";
+                    banner.innerText = "② 同じ製品の2枚目のかんばんQRをかざしてください";
                 }
                 regCooldown = false;
             }, 1400);
             return;
         }
 
-        tempGuideCode = cleanedQr;
+        tempKanbanCode2 = rawRangeQr;
         regStep = 3;
         playBeep("ok");
+        document.getElementById("reg-skip-2nd-btn").style.display = "none";
+        updateRegModeButtonsAndBadges();
 
-        document.getElementById("badge-guide").className = "badge-done";
-        document.getElementById("badge-guide").innerText = "② 照合ガイド：読込済";
+        banner.className = "step-banner step-2";
+        banner.innerText = "③ 照合ガイドのQRをかざしてください";
+
+        regCooldown = true;
+        setTimeout(() => { regCooldown = false; }, 900);
+
+    } else if (regStep === 3) {
+        if (exactQr === sanitizeText(tempKanbanCode) || (tempKanbanCode2 && exactQr === sanitizeText(tempKanbanCode2))) {
+            playBeep("ng");
+            banner.className = "step-banner step-err";
+            banner.innerText = "⚠️ かんばんと同じQRです！照合ガイドをかざしてください";
+
+            regCooldown = true;
+            setTimeout(() => {
+                if (regMatchMode === "range" && regStep === 3) {
+                    banner.className = "step-banner step-2";
+                    banner.innerText = "③ 照合ガイドのQRをかざしてください";
+                }
+                regCooldown = false;
+            }, 1400);
+            return;
+        }
+
+        tempGuideCode = exactQr;
+        regStep = 4;
+        playBeep("ok");
+        updateRegModeButtonsAndBadges();
 
         banner.className = "step-banner step-3";
-        banner.innerText = "③ 品番 / 製品名を入力して登録してください";
+        banner.innerText = "④ 照合する桁を確認・調整して、品番を入力してください";
+
+        const diff = computeRangeDiff(tempKanbanCode, tempKanbanCode2);
+        regStart = diff.bestRun ? diff.bestRun.start : 1;
+        regEnd = diff.bestRun ? diff.bestRun.end : tempKanbanCode.length;
+        regTapTarget = "start";
 
         document.getElementById("reg-camera-area").style.display = "none";
+        document.getElementById("reg-skip-2nd-btn").style.display = "none";
+        document.getElementById("reg-exact-info").style.display = "none";
+        document.getElementById("reg-range-area").style.display = "block";
         document.getElementById("reg-name-area").style.display = "block";
         document.getElementById("reg-product-name").value = "";
-        document.getElementById("reg-product-name").focus();
+        updateRangeView("reg", true);
     }
 }
 
@@ -1093,37 +2012,288 @@ function confirmRegisterMaster() {
         return;
     }
 
-    masters.push({
+    let finalStart = 1;
+    let finalEnd = tempKanbanCode.length;
+
+    if (regMatchMode === "range") {
+        const sRaw = document.getElementById("reg-start-input").value.trim();
+        const eRaw = document.getElementById("reg-end-input").value.trim();
+        const pStart = Number(sRaw);
+        const pEnd = Number(eRaw);
+        if (sRaw === "" || eRaw === "" || !Number.isInteger(pStart) || !Number.isInteger(pEnd) || pStart < 1 || pEnd < pStart || pEnd > tempKanbanCode.length) {
+            alert(`開始桁・終了桁は 1〜${tempKanbanCode.length} の整数（開始 ≦ 終了）で指定してください。`);
+            return;
+        }
+        const diff = computeRangeDiff(tempKanbanCode, tempKanbanCode2);
+        if (diff.hasSecond) {
+            const overlapped = findDiffPositionsInRange(diff.diffMask, pStart, pEnd);
+            if (overlapped.length > 0) {
+                const okProceed = confirm(
+                    `選択中の範囲に、1枚目と2枚目で変化した桁（${formatPositionRanges(overlapped)}）が含まれています。\nこのまま登録しますか？`
+                );
+                if (!okProceed) return;
+            }
+        }
+        finalStart = pStart;
+        finalEnd = pEnd;
+    }
+
+    const record = normalizeMasterRecord({
         name: name,
-        kanbanCode: sanitizeText(tempKanbanCode),
-        guideCode: sanitizeText(tempGuideCode)
+        kanbanCode: tempKanbanCode,
+        kanbanCode2: (regMatchMode === "range") ? tempKanbanCode2 : "",
+        guideCode: tempGuideCode,
+        matchMode: regMatchMode,
+        matchStart: finalStart,
+        matchEnd: finalEnd
     });
+
+    masters.push(record);
     saveMasters();
-    alert(`「${name}」を登録しました。`);
+    alert(`「${record.name}」を登録しました（${getMasterMatchModeLabel(record)}）。`);
     resetRegisterStep();
 }
 
 function resetRegisterStep() {
     regStep = 1;
     tempKanbanCode = "";
+    tempKanbanCode2 = "";
     tempGuideCode = "";
+    regStart = 1;
+    regEnd = 1;
+    regTapTarget = "start";
     regCooldown = false;
     seenCount = 0;
     lastSeenQR = "";
 
     const banner = document.getElementById("reg-step-banner");
     banner.className = "step-banner step-1";
-    banner.innerText = "① かんばんのQRをかざしてください";
+    banner.innerText = (regMatchMode === "range")
+        ? "① 1枚目のかんばんQRをかざしてください"
+        : "① かんばんのQRをかざしてください";
 
-    document.getElementById("badge-kanban").className = "badge-wait";
-    document.getElementById("badge-kanban").innerText = "① かんばん：未読込";
-
-    document.getElementById("badge-guide").className = "badge-wait";
-    document.getElementById("badge-guide").innerText = "② 照合ガイド：未読込";
+    updateRegModeButtonsAndBadges();
 
     document.getElementById("reg-camera-area").style.display = "block";
+    document.getElementById("reg-skip-2nd-btn").style.display = "none";
+    document.getElementById("reg-range-area").style.display = "none";
+    document.getElementById("reg-exact-info").style.display = "none";
     document.getElementById("reg-name-area").style.display = "none";
     document.getElementById("reg-product-name").value = "";
+}
+
+// ==========================================
+// 登録済みマスター編集モーダル
+// ==========================================
+
+function openEditMasterModal(i) {
+    if (isLocked) return;
+    const m = masters[i];
+    if (!m) return;
+
+    editIndex = i;
+    editMatchMode = m.matchMode;
+    editKanbanCode = m.kanbanCode;
+    editKanbanCode2 = m.kanbanCode2 || "";
+    editGuideCode = m.guideCode || "";
+    editStart = (m.matchMode === "range") ? m.matchStart : 1;
+    editEnd = (m.matchMode === "range") ? m.matchEnd : m.kanbanCode.length;
+    editTapTarget = "start";
+    editScanMode = "";
+    editScanCooldown = false;
+
+    document.getElementById("edit-product-name").value = m.name;
+    document.getElementById("edit-scan-area").style.display = "none";
+    refreshEditModalUI(true);
+    document.getElementById("master-edit-modal").style.display = "flex";
+}
+
+function closeEditMasterModal() {
+    cancelEditScan();
+    editIndex = -1;
+    document.getElementById("master-edit-modal").style.display = "none";
+}
+
+function setEditMatchMode(mode) {
+    const next = (mode === "range") ? "range" : "exact";
+    if (editMatchMode === next) return;
+    editMatchMode = next;
+    if (editMatchMode === "range") {
+        const diff = computeRangeDiff(editKanbanCode, editKanbanCode2);
+        editStart = diff.bestRun ? diff.bestRun.start : 1;
+        editEnd = diff.bestRun ? diff.bestRun.end : editKanbanCode.length;
+    }
+    refreshEditModalUI(true);
+}
+
+function refreshEditModalUI(syncInputs) {
+    document.getElementById("edit-mode-exact").classList.toggle("active", editMatchMode === "exact");
+    document.getElementById("edit-mode-range").classList.toggle("active", editMatchMode === "range");
+
+    const metaLines = [
+        `かんばん1枚目：${editKanbanCode.length}文字`,
+        editKanbanCode2 ? `2枚目比較データ：あり（${editKanbanCode2.length}文字）` : `2枚目比較データ：なし`,
+        editGuideCode ? `照合ガイドQR：✔ 登録済` : `照合ガイドQR：⚠️ 未登録（読直してください）`
+    ];
+    document.getElementById("edit-qr-meta").innerHTML = metaLines.map(t => escapeHtml(t)).join("<br>");
+
+    document.getElementById("edit-btn-scan-k2").style.display = (editMatchMode === "range") ? "block" : "none";
+
+    const rangeArea = document.getElementById("edit-range-area");
+    if (editMatchMode === "range") {
+        rangeArea.style.display = "block";
+        updateRangeView("edit", syncInputs);
+    } else {
+        rangeArea.style.display = "none";
+    }
+}
+
+function startEditScan(mode) {
+    editScanMode = mode;
+    editScanCooldown = false;
+    seenCount = 0;
+    lastSeenQR = "";
+    const banner = document.getElementById("edit-scan-banner");
+    banner.className = "step-banner step-1";
+    if (mode === "kanban1") {
+        banner.innerText = "新しい1枚目のかんばんQRをかざしてください";
+    } else if (mode === "kanban2") {
+        banner.innerText = "比較する2枚目のかんばんQRをかざしてください";
+    } else if (mode === "guide") {
+        banner.innerText = "照合ガイドのQRをかざしてください";
+    }
+    document.getElementById("edit-scan-area").style.display = "block";
+}
+
+function cancelEditScan() {
+    editScanMode = "";
+    editScanCooldown = false;
+    const area = document.getElementById("edit-scan-area");
+    if (area) area.style.display = "none";
+}
+
+function handleEditScan(rawRangeQr, exactQr) {
+    const banner = document.getElementById("edit-scan-banner");
+
+    if (editScanMode === "kanban1") {
+        editKanbanCode = (editMatchMode === "range") ? rawRangeQr : exactQr;
+        editKanbanCode2 = "";
+        editStart = 1;
+        editEnd = editKanbanCode.length;
+        playBeep("ok");
+        cancelEditScan();
+        refreshEditModalUI(true);
+        alert(`1枚目のかんばんを更新しました（${editKanbanCode.length}文字）。\n必要に応じて「2枚目で比較」も実行してください。`);
+
+    } else if (editScanMode === "kanban2") {
+        if (rawRangeQr === editKanbanCode) {
+            playBeep("warn");
+            banner.className = "step-banner step-err";
+            banner.innerText = "⚠️ 1枚目と全く同じ内容です！別ロット・別時刻のかんばんをかざしてください";
+            editScanCooldown = true;
+            setTimeout(() => {
+                if (editScanMode === "kanban2") {
+                    banner.className = "step-banner step-1";
+                    banner.innerText = "比較する2枚目のかんばんQRをかざしてください";
+                }
+                editScanCooldown = false;
+            }, 1400);
+            return;
+        }
+        editKanbanCode2 = rawRangeQr;
+        editMatchMode = "range";
+        const diff = computeRangeDiff(editKanbanCode, editKanbanCode2);
+        editStart = diff.bestRun ? diff.bestRun.start : 1;
+        editEnd = diff.bestRun ? diff.bestRun.end : editKanbanCode.length;
+        playBeep("ok");
+        cancelEditScan();
+        refreshEditModalUI(true);
+
+    } else if (editScanMode === "guide") {
+        if (exactQr === sanitizeText(editKanbanCode) || (editKanbanCode2 && exactQr === sanitizeText(editKanbanCode2))) {
+            playBeep("ng");
+            banner.className = "step-banner step-err";
+            banner.innerText = "⚠️ かんばんと同じQRです！照合ガイドをかざしてください";
+            editScanCooldown = true;
+            setTimeout(() => {
+                if (editScanMode === "guide") {
+                    banner.className = "step-banner step-1";
+                    banner.innerText = "照合ガイドのQRをかざしてください";
+                }
+                editScanCooldown = false;
+            }, 1400);
+            return;
+        }
+        editGuideCode = exactQr;
+        playBeep("ok");
+        cancelEditScan();
+        refreshEditModalUI(true);
+        alert("照合ガイドQRを更新しました。保存ボタンを押すと反映されます。");
+    }
+}
+
+function saveEditedMaster() {
+    if (editIndex < 0 || !masters[editIndex]) return;
+    cancelEditScan();
+
+    const nameInput = document.getElementById("edit-product-name");
+    const name = sanitizeText(nameInput.value);
+    if (!name) {
+        alert("品番 / 製品名を入力してください。");
+        nameInput.focus();
+        return;
+    }
+
+    let finalStart = 1;
+    let finalEnd = editKanbanCode.length;
+
+    if (editMatchMode === "range") {
+        if (editKanbanCode.length === 0) {
+            alert("かんばんQRデータがありません。「1枚目を読直」から読み込んでください。");
+            return;
+        }
+        const sRaw = document.getElementById("edit-start-input").value.trim();
+        const eRaw = document.getElementById("edit-end-input").value.trim();
+        const pStart = Number(sRaw);
+        const pEnd = Number(eRaw);
+        if (sRaw === "" || eRaw === "" || !Number.isInteger(pStart) || !Number.isInteger(pEnd) || pStart < 1 || pEnd < pStart || pEnd > editKanbanCode.length) {
+            alert(`開始桁・終了桁は 1〜${editKanbanCode.length} の整数（開始 ≦ 終了）で指定してください。`);
+            return;
+        }
+        const diff = computeRangeDiff(editKanbanCode, editKanbanCode2);
+        if (diff.hasSecond) {
+            const overlapped = findDiffPositionsInRange(diff.diffMask, pStart, pEnd);
+            if (overlapped.length > 0) {
+                const okProceed = confirm(
+                    `選択中の範囲に、1枚目と2枚目で変化した桁（${formatPositionRanges(overlapped)}）が含まれています。\nこのまま保存しますか？`
+                );
+                if (!okProceed) return;
+            }
+        }
+        finalStart = pStart;
+        finalEnd = pEnd;
+    }
+
+    const prevRef = masters[editIndex];
+    const updated = normalizeMasterRecord({
+        name: name,
+        kanbanCode: editKanbanCode,
+        kanbanCode2: (editMatchMode === "range") ? editKanbanCode2 : "",
+        guideCode: editGuideCode,
+        matchMode: editMatchMode,
+        matchStart: finalStart,
+        matchEnd: finalEnd
+    });
+
+    masters[editIndex] = updated;
+    if (activeMaster === prevRef) {
+        activeMaster = updated;
+        document.getElementById("target-info").innerText = updated.name;
+        saveSlotState();
+    }
+    saveMasters();
+    closeEditMasterModal();
+    alert(`「${updated.name}」を更新しました（${getMasterMatchModeLabel(updated)}）。`);
 }
 
 // ==========================================
@@ -1132,30 +2302,36 @@ function resetRegisterStep() {
 
 function updateStatus(ok) {
     if (ok) {
+        if (!currentSlot) {
+            isProcessing = false;
+            syncIdleStatusDisplay();
+            return;
+        }
         slotCounts[currentSlot] = (slotCounts[currentSlot] || 0) + 1;
         saveSlotState();
         updateCountDisplay();
         document.body.className = "ok";
+        document.getElementById("status-display").style.fontSize = "";
         document.getElementById("status-display").innerText = "OK";
         
         setTimeout(() => {
             isInterval = true;
             isProcessing = false;
             document.body.className = "wait";
+            document.getElementById("status-display").style.fontSize = "";
             document.getElementById("status-display").innerText = "WAIT";
             
             setTimeout(() => {
                 isInterval = false;
-                if (!masterSetMode) {
-                    document.body.className = "";
-                    document.getElementById("status-display").style.fontSize = "";
-                    document.getElementById("status-display").innerText = "READY";
+                if (!masterSetMode && !isLocked) {
+                    syncIdleStatusDisplay();
                 }
             }, SCAN_INTERVAL_MS);
             
         }, 1200);
     } else {
         document.body.className = "ng";
+        document.getElementById("status-display").style.fontSize = "";
         document.getElementById("status-display").innerText = "NG";
         isLocked = true;
 
@@ -1182,7 +2358,15 @@ function updateStatus(ok) {
 
 function renderSlotBar() {
     const bar = document.getElementById("slot-bar");
+    const promptEl = document.getElementById("slot-prompt");
     if (!bar) return;
+
+    const needsSelect = Boolean(activeMaster && !currentSlot && !masterSetMode);
+    if (promptEl) {
+        promptEl.style.display = needsSelect ? "block" : "none";
+    }
+    bar.classList.toggle("needs-select", needsSelect);
+
     bar.innerHTML = TIME_SLOTS.map(s => {
         const cnt = slotCounts[s.key] || 0;
         const isReflected = (cnt > 0 && reflectedCounts[s.key] === cnt);
@@ -1197,23 +2381,37 @@ function renderSlotBar() {
 }
 
 function updateCountDisplay() {
-    const selCount = slotCounts[currentSlot] || 0;
     const total = getTotalCaseCount();
-    const isReflected = (selCount > 0 && reflectedCounts[currentSlot] === selCount);
-
     const disp = document.getElementById("count-display");
-    if (disp) {
-        disp.innerHTML = `${escapeHtml(currentSlot)}: ${selCount} ケース（合計 ${total}）<span id="count-hint">修正</span>`;
-    }
-
     const irepBtn = document.getElementById("btn-irep-reflect");
-    if (irepBtn) {
-        if (isReflected) {
-            irepBtn.className = "btn-main btn-irep reflected";
-            irepBtn.innerText = `✔ 日報反映済（${currentSlot}: ${selCount}ケース）`;
-        } else {
+
+    if (!currentSlot) {
+        if (disp) {
+            disp.innerHTML = `クォーター未選択（合計 ${total}）<span id="count-hint">修正</span>`;
+        }
+        if (irepBtn) {
+            const unreflected = getUnreflectedSummary();
             irepBtn.className = "btn-main btn-irep";
-            irepBtn.innerText = `📤 日報へ反映（${currentSlot}: ${selCount}ケース）`;
+            if (unreflected.length > 0) {
+                irepBtn.innerText = `📤 日報へ反映（未反映 ${unreflected.length}枠）`;
+            } else {
+                irepBtn.innerText = `📤 日報へ反映（枠を選択して反映）`;
+            }
+        }
+    } else {
+        const selCount = slotCounts[currentSlot] || 0;
+        const isReflected = (selCount > 0 && reflectedCounts[currentSlot] === selCount);
+        if (disp) {
+            disp.innerHTML = `${escapeHtml(currentSlot)}: ${selCount} ケース（合計 ${total}）<span id="count-hint">修正</span>`;
+        }
+        if (irepBtn) {
+            if (isReflected) {
+                irepBtn.className = "btn-main btn-irep reflected";
+                irepBtn.innerText = `✔ 日報反映済（${currentSlot}: ${selCount}ケース）`;
+            } else {
+                irepBtn.className = "btn-main btn-irep";
+                irepBtn.innerText = `📤 日報へ反映（${currentSlot}: ${selCount}ケース）`;
+            }
         }
     }
 
@@ -1226,14 +2424,20 @@ function selectTimeSlot(slotKey) {
     currentSlot = slotKey;
     saveSlotState();
     updateCountDisplay();
+    if (!masterSetMode && !isProcessing && !isInterval) {
+        syncIdleStatusDisplay();
+    }
 }
 
 function resetCount(resetSlot = true) {
     slotCounts = createEmptySlotCounts();
     reflectedCounts = createEmptyReflectedCounts();
-    if (resetSlot) currentSlot = "前残";
+    if (resetSlot) currentSlot = "";
     saveSlotState();
     updateCountDisplay();
+    if (!isLocked && !masterSetMode && !isProcessing && !isInterval) {
+        syncIdleStatusDisplay();
+    }
 }
 
 // ==========================================
@@ -1253,14 +2457,32 @@ function openIReporterModal() {
     }
 
     const sel = document.getElementById("irep-slot-select");
-    sel.innerHTML = TIME_SLOTS.map(s => {
-        const cnt = slotCounts[s.key] || 0;
-        const mark = (cnt > 0 && reflectedCounts[s.key] === cnt) ? " ✔" : "";
-        return `<option value="${s.key}">${escapeHtml(s.key)}（現在 ${cnt}ケース${mark}）</option>`;
-    }).join("");
-    sel.value = currentSlot;
+    sel.innerHTML = `<option value="">-- 枠を選択 --</option>` +
+        TIME_SLOTS.map(s => {
+            const cnt = slotCounts[s.key] || 0;
+            const mark = (cnt > 0 && reflectedCounts[s.key] === cnt) ? " ✔" : "";
+            return `<option value="${s.key}">${escapeHtml(s.key)}（現在 ${cnt}ケース${mark}）</option>`;
+        }).join("");
 
-    document.getElementById("irep-count-input").value = String(slotCounts[currentSlot] || 0);
+    let initialSlot = currentSlot;
+    if (!initialSlot) {
+        const firstUnreflected = TIME_SLOTS.find(s => {
+            const c = slotCounts[s.key] || 0;
+            return c > 0 && reflectedCounts[s.key] !== c;
+        });
+        initialSlot = firstUnreflected ? firstUnreflected.key : "";
+    }
+    sel.value = initialSlot;
+
+    const countInput = document.getElementById("irep-count-input");
+    if (initialSlot) {
+        countInput.disabled = false;
+        countInput.value = String(slotCounts[initialSlot] || 0);
+    } else {
+        countInput.disabled = true;
+        countInput.value = "";
+    }
+
     updateIrepModalLink();
     document.getElementById("irep-modal").style.display = "flex";
 }
@@ -1271,7 +2493,14 @@ function closeIReporterModal() {
 
 function onIrepSlotChange() {
     const slotKey = document.getElementById("irep-slot-select").value;
-    document.getElementById("irep-count-input").value = String(slotCounts[slotKey] || 0);
+    const countInput = document.getElementById("irep-count-input");
+    if (!slotKey) {
+        countInput.disabled = true;
+        countInput.value = "";
+    } else {
+        countInput.disabled = false;
+        countInput.value = String(slotCounts[slotKey] || 0);
+    }
     updateIrepModalLink();
 }
 
@@ -1283,10 +2512,18 @@ function updateIrepModalLink() {
     const zeroWarn = document.getElementById("irep-zero-warn");
     const link = document.getElementById("irep-open-link");
 
+    if (!slotDef) {
+        preview.innerText = "反映する枠を選択してください";
+        zeroWarn.style.display = "none";
+        link.href = "#";
+        link.style.opacity = "0.5";
+        return;
+    }
+
     const parsed = Number(rawVal);
     const isValid = rawVal !== "" && Number.isInteger(parsed) && parsed >= 0;
 
-    if (!slotDef || !isValid) {
+    if (!isValid) {
         preview.innerText = "0以上の整数を入力してください";
         zeroWarn.style.display = "none";
         link.href = "#";
@@ -1315,6 +2552,11 @@ function handleIReporterLaunch(event) {
         return false;
     }
     const slotKey = document.getElementById("irep-slot-select").value;
+    if (!slotKey || !TIME_SLOTS.some(s => s.key === slotKey)) {
+        event.preventDefault();
+        alert("反映する枠を選択してください。");
+        return false;
+    }
     const rawVal = document.getElementById("irep-count-input").value.trim();
     const parsed = Number(rawVal);
     if (rawVal === "" || !Number.isInteger(parsed) || parsed < 0) {
@@ -1331,11 +2573,12 @@ function handleIReporterLaunch(event) {
     }
 
     event.currentTarget.href = url;
-    currentSlot = slotKey;
     slotCounts[slotKey] = parsed;
     reflectedCounts[slotKey] = parsed;
+    currentSlot = ""; // i-Reporter反映ボタン押下時は次回選択忘れ防止のためクォーター未選択に戻す
     saveSlotState();
     updateCountDisplay();
+    syncIdleStatusDisplay();
 
     setTimeout(() => {
         closeIReporterModal();
@@ -1355,8 +2598,9 @@ function openCountModal() {
     const opts = TIME_SLOTS.map(s => `<option value="${s.key}">${escapeHtml(s.key)}</option>`).join("");
     fromSel.innerHTML = opts;
     toSel.innerHTML = opts;
-    fromSel.value = currentSlot;
-    const curIdx = TIME_SLOTS.findIndex(s => s.key === currentSlot);
+    const defaultFrom = currentSlot || TIME_SLOTS[0].key;
+    fromSel.value = defaultFrom;
+    const curIdx = TIME_SLOTS.findIndex(s => s.key === defaultFrom);
     toSel.value = TIME_SLOTS[(curIdx + 1) % TIME_SLOTS.length].key;
     document.getElementById("count-modal").style.display = "flex";
 }
@@ -1420,7 +2664,7 @@ function moveSlotCount() {
     if (!confirm(`「${fromKey}」の ${moveVal}ケース を「${toKey}」へ加算移動しますか？`)) return;
     slotCounts[toKey] = (slotCounts[toKey] || 0) + moveVal;
     slotCounts[fromKey] = 0;
-    currentSlot = toKey;
+    if (currentSlot === fromKey) currentSlot = toKey;
     saveSlotState();
     updateCountDisplay();
     renderCountModalRows();
@@ -1438,9 +2682,8 @@ function unlock() {
         updateMasterControlUI();
         document.getElementById("lock-overlay").style.display = "none";
         document.getElementById("pw-input").value = "";
-        document.body.className = "";
-        document.getElementById("status-display").style.fontSize = "";
-        document.getElementById("status-display").innerText = "READY";
+        updateCountDisplay();
+        syncIdleStatusDisplay();
     } else {
         alert("パスワードが違います");
         document.getElementById("pw-input").value = "";
@@ -1466,28 +2709,43 @@ function saveMasters() {
 }
 
 function renderEditList() {
-    document.getElementById("edit-list").innerHTML = masters.map((m, i) => `
-        <div style="border-bottom:2px solid #ddd; padding:12px; display:flex; justify-content:space-between; align-items:center;">
-            <div>
-                <b style="font-size:1.3rem;">${escapeHtml(m.name)}</b><br>
-                <span style="font-size:0.85rem; color:${m.guideCode ? '#28a745' : '#dc3545'}; font-weight:bold;">
-                    ${m.guideCode ? '✔ かんばん・照合ガイド両方登録済' : '⚠️ 照合ガイド未登録（要再登録）'}
+    document.getElementById("edit-list").innerHTML = masters.map((m, i) => {
+        const modeCls = (m.matchMode === "range") ? "badge-range" : "badge-exact";
+        const snippet = (m.matchMode === "range" && m.kanbanCode.length >= m.matchEnd && m.matchStart >= 1)
+            ? formatVisibleSlice(m.kanbanCode.slice(m.matchStart - 1, m.matchEnd))
+            : "";
+        return `
+        <div style="border-bottom:2px solid #ddd; padding:12px 6px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div style="min-width:0; flex:1;">
+                <b style="font-size:1.25rem; word-break:break-all;">${escapeHtml(m.name)}</b><br>
+                <span class="master-mode-badge ${modeCls}">${escapeHtml(getMasterMatchModeLabel(m))}</span>
+                <span style="font-size:0.82rem; color:${m.guideCode ? '#28a745' : '#dc3545'}; font-weight:bold;">
+                    ${m.guideCode ? '✔ 照合ガイド済' : '⚠️ 照合ガイド未登録'}
                 </span>
+                ${snippet ? `<div class="master-snippet">照合値：${escapeHtml(snippet)}</div>` : ""}
             </div>
-            <button onclick="deleteMaster(${i})" style="color:red; background:none; border:2px solid red; padding:8px 14px; border-radius:8px; font-weight:bold;">削除</button>
-        </div>
-    `).join("") || '<div style="color:#888; text-align:center; padding:15px;">登録されたマスターはありません</div>';
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+                <button type="button" onclick="openEditMasterModal(${i})" style="color:#007bff; background:#fff; border:2px solid #007bff; padding:8px 12px; border-radius:8px; font-weight:bold; cursor:pointer;">✏️ 編集</button>
+                <button type="button" onclick="deleteMaster(${i})" style="color:red; background:none; border:2px solid red; padding:8px 12px; border-radius:8px; font-weight:bold; cursor:pointer;">削除</button>
+            </div>
+        </div>`;
+    }).join("") || '<div style="color:#888; text-align:center; padding:15px;">登録されたマスターはありません</div>';
 }
 
 function deleteMaster(i) {
     if (confirm("削除しますか？")) {
         const removed = masters[i];
         masters.splice(i, 1);
-        if (activeMaster && removed && activeMaster.name === removed.name && activeMaster.kanbanCode === removed.kanbanCode && activeMaster.guideCode === removed.guideCode) {
+        if (pendingMaster && pendingMaster === removed) {
+            cancelMasterChange();
+        }
+        if (activeMaster && activeMaster === removed) {
             activeMaster = null;
             document.getElementById("info-label").innerText = "生産中の製品";
             document.getElementById("target-info").innerText = "未選択";
             saveSlotState();
+            updateCountDisplay();
+            syncIdleStatusDisplay();
         }
         saveMasters();
     }
@@ -1563,15 +2821,13 @@ function confirmFinish() {
         activeMaster = null;
         pendingMaster = null;
         isInterval = false;
+        isProcessing = false;
         masterSetMode = false;
         updateMasterControlUI();
 
         document.getElementById("info-label").innerText = "生産中の製品";
         document.getElementById("target-info").innerText = "未選択";
-        document.body.className = "";
-        document.getElementById("status-display").style.fontSize = "";
-        document.getElementById("status-display").innerText = "READY";
-        resetCount(true);
+        resetCount(true); // カウントリセット＆クォーター未選択に戻す
     }
 }
 
@@ -1794,6 +3050,7 @@ renderEditList();
 renderRecentLogs();
 updateMasterControlUI();
 updateCountDisplay();
+syncIdleStatusDisplay();
 </script>
 
 <!-- 管理者ロックオーバーレイ -->
