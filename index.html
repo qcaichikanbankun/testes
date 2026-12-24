@@ -2713,5 +2713,51 @@ syncIdleStatusDisplay();
         <p style="margin-top: 50px; color: #888;">(管理者が解除パスワードを入力してください)</p>
     </div>
 </div>
+
+    
+<!-- 一時確認用：確認が終わったらこのブロックごと削除 -->
+<script>
+(() => {
+  const box = document.createElement("div");
+  box.style.cssText =
+    "position:fixed;top:6px;left:6px;z-index:99998;" +
+    "background:rgba(0,0,0,0.82);color:#00ff88;" +
+    "font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;" +
+    "padding:6px 8px;border-radius:8px;border:1px solid #00ff88;" +
+    "pointer-events:none;white-space:pre;";
+  document.body.appendChild(box);
+
+  setInterval(() => {
+    const v = document.getElementById("camera-video");
+    const vw = v ? v.videoWidth : 0;
+    const vh = v ? v.videoHeight : 0;
+    const stream = v && v.srcObject;
+    const track = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+    const set = (track && typeof track.getSettings === "function") ? track.getSettings() : {};
+    let focus = "取得不可";
+    if (track && typeof track.getCapabilities === "function") {
+      try {
+        const caps = track.getCapabilities();
+        focus = (caps && Array.isArray(caps.focusMode)) ? caps.focusMode.join(",") : "未対応";
+      } catch (e) {
+        focus = "エラー";
+      }
+    }
+    const ratio = (typeof CROP_RATIO === "number") ? CROP_RATIO : 0.8;
+    const maxSz = (typeof MAX_CROP_SIZE === "number") ? MAX_CROP_SIZE : 720;
+    const crop = (vw && vh) ? Math.floor(Math.min(vw, vh) * ratio) : 0;
+    const parsed = crop ? Math.min(crop, maxSz) : 0;
+    const mode = (typeof currentFacingMode !== "undefined") ? currentFacingMode : (set.facingMode || "不明");
+
+    box.textContent =
+      `向き: ${mode}\n` +
+      `映像: ${vw} x ${vh}\n` +
+      `track: ${set.width || "-"} x ${set.height || "-"} / ${set.frameRate ? Math.round(set.frameRate) + "fps" : "-"}\n` +
+      `crop→解析: ${crop} → ${parsed}px\n` +
+      `focusMode: ${focus}`;
+  }, 500);
+})();
+</script>
+
 </body>
 </html>
