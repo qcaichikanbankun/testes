@@ -21,30 +21,71 @@
         #count-display { font-size: clamp(1.45rem, 3.3vh, 2.2rem); font-weight: 900; text-align: center; color: #ffeb3b; text-shadow: 2px 2px 4px #000; margin-bottom: 4px; cursor: pointer; flex-shrink: 0; padding: 2px 10px; }
         #count-hint { display: inline-block; font-size: 0.78rem; font-weight: bold; color: #fff; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.5); border-radius: 12px; padding: 2px 8px; margin-left: 6px; vertical-align: middle; text-shadow: none; }
 
-        /* カメラプレビュー（<video>を直接表示して描画負荷を排除） */
-        .video-container { position: relative; width: 82%; max-width: min(350px, 34vh); aspect-ratio: 1 / 1; border: 5px solid #fff; border-radius: 20px; overflow: hidden; margin: 0 auto 4px; background: #222; flex-shrink: 0; }
-        #camera-video { width: 100%; height: 100%; object-fit: cover; display: block; background: #222; }
+        /* カメラプレビュー（枠と映像の比率ズレ・iOS Safariの角丸はみ出し・1px隙間を防止） */
+        .video-container {
+            position: relative;
+            width: min(82vw, 350px, 34vh);
+            height: min(82vw, 350px, 34vh);
+            width: min(82vw, 350px, 34dvh);
+            height: min(82vw, 350px, 34dvh);
+            border-radius: 20px;
+            overflow: hidden;
+            margin: 0 auto 4px;
+            background: #222;
+            flex: 0 0 auto;
+            box-sizing: border-box;
+            isolation: isolate;
+            -webkit-transform: translateZ(0);
+            transform: translateZ(0);
+            -webkit-clip-path: inset(0 round 20px);
+            clip-path: inset(0 round 20px);
+        }
+        .video-inner {
+            position: absolute;
+            top: 0; right: 0; bottom: 0; left: 0;
+            border-radius: 20px;
+            overflow: hidden;
+            background: #222;
+            -webkit-clip-path: inset(0 round 20px);
+            clip-path: inset(0 round 20px);
+            z-index: 1;
+        }
+        .video-container::after {
+            content: "";
+            position: absolute;
+            top: 0; right: 0; bottom: 0; left: 0;
+            border: 5px solid #fff;
+            border-radius: 20px;
+            pointer-events: none;
+            z-index: 8;
+            box-sizing: border-box;
+        }
+        #camera-video {
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            width: calc(100% + 4px);
+            height: calc(100% + 4px);
+            max-width: none;
+            max-height: none;
+            object-fit: cover;
+            object-position: center center;
+            display: block;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            background: #222;
+            transform-origin: center center;
+        }
         .mirror { transform: scaleX(-1); } /* 内カメラ用反転スタイル */
 
-        /* 読取エンジン表示バッジ（カメラ枠左上・控えめ） */
-        .engine-badge {
-            position: absolute; top: 10px; left: 10px; z-index: 10;
-            padding: 3px 8px; border-radius: 10px;
-            font-size: 0.68rem; font-weight: 900; letter-spacing: 0.02em;
-            color: #fff; border: 1px solid rgba(255,255,255,0.55);
-            background: rgba(0,0,0,0.55);
-            pointer-events: none;
-        }
-        .engine-badge.is-zxing { background: rgba(25, 135, 84, 0.78); }
-        .engine-badge.is-jsqr { background: rgba(230, 126, 34, 0.92); border-color: #ffe0b2; }
-        .engine-badge.is-err { background: rgba(220, 53, 69, 0.92); border-color: #ffcdd2; }
-
         /* カメラ切り替えボタン */
-        .camera-switch-btn { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.6); color: white; border: 2px solid #fff; border-radius: 50%; width: 50px; height: 50px; font-size: 1.5rem; display: flex; justify-content: center; align-items: center; z-index: 10; cursor: pointer; }
+        .camera-switch-btn { position: absolute; top: 12px; right: 12px; background: rgba(0,0,0,0.6); color: white; border: 2px solid #fff; border-radius: 50%; width: 50px; height: 50px; font-size: 1.5rem; display: flex; justify-content: center; align-items: center; z-index: 10; cursor: pointer; }
 
         /* カメラ自動復帰失敗時の手動再開ボタン */
         #camera-resume-btn {
-            position: absolute; inset: 0;
+            position: absolute;
+            top: 0; right: 0; bottom: 0; left: 0;
             background: rgba(0, 0, 0, 0.8);
             color: #fff; border: none;
             font-size: 1.1rem; font-weight: 900;
@@ -138,9 +179,10 @@
         .btn-irep { grid-column: 1 / -1; height: 54px; font-size: 1.1rem; font-weight: 900; background: #198754; color: #fff; letter-spacing: 0.02em; }
         .btn-irep.reflected { background: #0d6efd; }
 
-        /* 確認モーダル・枠別修正モーダル・マスター編集モーダル */
+        /* 確認モーダル・枠別修正モーダル・マスター編集モーダル・管理者認証モーダル */
         .overlay-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.72); display: none; justify-content: center; align-items: center; z-index: 6000; padding: 16px; box-sizing: border-box; }
         #master-edit-modal { z-index: 6500; }
+        #admin-auth-modal { z-index: 6600; }
         .overlay-card { background: #fff; color: #222; width: 100%; max-width: 500px; border-radius: 18px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); max-height: 92vh; overflow-y: auto; }
         #master-edit-modal .overlay-card { max-width: 600px; }
         .overlay-card h2 { margin: 0 0 12px; font-size: 1.35rem; text-align: center; }
@@ -168,17 +210,26 @@
         .move-controls select { flex: 1; padding: 8px; font-size: 1rem; font-weight: bold; border-radius: 8px; border: 1px solid #94a3b8; }
         .move-btn { padding: 8px 14px; background: #007bff; color: #fff; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: bold; cursor: pointer; white-space: nowrap; }
 
-        /* エンジン状態ボックス（管理モーダル内） */
+        /* 管理者用画面カード・エンジン状態ボックス */
+        .admin-section-card {
+            background: #f8fafc;
+            border: 2px solid #cbd5e1;
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+        .admin-section-title { font-size: 0.95rem; font-weight: 900; color: #334155; margin-bottom: 6px; }
+        .admin-current-val { font-size: 1.05rem; font-weight: 900; color: #0f172a; margin-bottom: 10px; word-break: break-all; }
+        .admin-action-btn { width: 100%; height: 50px; border-radius: 10px; font-size: 1rem; font-weight: 900; cursor: pointer; background: #fff; box-sizing: border-box; }
         .engine-detail-box {
             background: #f1f5f9;
             border: 2px solid #cbd5e1;
-            border-radius: 10px;
-            padding: 8px 12px;
-            margin-bottom: 12px;
-            font-size: 0.85rem;
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: 0.92rem;
             font-weight: bold;
             color: #334155;
-            line-height: 1.45;
+            line-height: 1.6;
         }
         .engine-detail-box.is-fallback { background: #fff7ed; border-color: #f97316; color: #9a3412; }
         .engine-detail-box.is-error { background: #fef2f2; border-color: #dc3545; color: #991b1b; }
@@ -338,11 +389,54 @@
 
         #start-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:#111; display:flex; justify-content:center; align-items:center; z-index:9999; font-size:2rem; font-weight:bold; color:white; }
         .modal { position:fixed; top:0; left:0; width:100%; height:100%; display:none; flex-direction:column; background:#fff; z-index:5000; color:#333; }
+        #admin-modal { z-index: 5500; }
         .modal-content { padding: 20px; flex-grow: 1; overflow-y: auto; }
         
-        /* 登録モーダル用スタイル */
-        .mini-video-wrap { position: relative; width: 100%; max-width: 300px; aspect-ratio: 1 / 1; margin: 0 auto 12px; border-radius: 15px; overflow: hidden; border: 4px solid #333; background: #000; }
-        .mini-video-wrap canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+        /* 登録・編集モーダル用プレビュー枠 */
+        .mini-video-wrap {
+            position: relative;
+            width: min(300px, 76vw);
+            height: min(300px, 76vw);
+            margin: 0 auto 12px;
+            border-radius: 15px;
+            overflow: hidden;
+            background: #000;
+            box-sizing: border-box;
+            isolation: isolate;
+            -webkit-transform: translateZ(0);
+            transform: translateZ(0);
+            -webkit-clip-path: inset(0 round 15px);
+            clip-path: inset(0 round 15px);
+        }
+        .mini-video-inner {
+            position: absolute;
+            top: 0; right: 0; bottom: 0; left: 0;
+            border-radius: 15px;
+            overflow: hidden;
+            -webkit-clip-path: inset(0 round 15px);
+            clip-path: inset(0 round 15px);
+            z-index: 1;
+        }
+        .mini-video-wrap::after {
+            content: "";
+            position: absolute;
+            top: 0; right: 0; bottom: 0; left: 0;
+            border: 4px solid #333;
+            border-radius: 15px;
+            pointer-events: none;
+            z-index: 8;
+            box-sizing: border-box;
+        }
+        .mini-video-wrap canvas {
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            width: calc(100% + 4px);
+            height: calc(100% + 4px);
+            object-fit: cover;
+            display: block;
+            transform-origin: center center;
+        }
         .step-banner { padding: 12px; border-radius: 12px; font-size: 1.15rem; font-weight: 900; margin-bottom: 10px; text-align: center; line-height: 1.35; }
         .step-1 { background: #e3f2fd; color: #0d47a1; border: 2px solid #2196f3; }
         .step-2 { background: #fff8e1; color: #e65100; border: 2px solid #ff9800; }
@@ -367,13 +461,14 @@
     <div id="count-display" onclick="openCountModal()">クォーター未選択（合計 0）<span id="count-hint">修正</span></div>
     
     <div class="video-container">
-        <div id="engine-badge" class="engine-badge">読取準備中</div>
+        <div class="video-inner">
+            <video id="camera-video" playsinline webkit-playsinline muted autoplay></video>
+        </div>
         <div class="camera-switch-btn" onclick="switchCamera()">🔄</div>
         <button type="button" id="camera-resume-btn" onclick="manualResumeCamera()">
             <span style="font-size:2rem;">📷</span>
             <span>カメラが停止しました<br>タップして再開</span>
         </button>
-        <video id="camera-video" playsinline webkit-playsinline muted autoplay></video>
     </div>
     
     <div class="info-panel">
@@ -476,8 +571,10 @@
             <div id="edit-scan-area" style="display:none; background:#f4f7f9; border:2px solid #007bff; border-radius:12px; padding:10px; margin-bottom:10px; text-align:center;">
                 <div id="edit-scan-banner" class="step-banner step-1">QRをかざしてください</div>
                 <div class="mini-video-wrap">
+                    <div class="mini-video-inner">
+                        <canvas id="edit-mini-canvas"></canvas>
+                    </div>
                     <div class="camera-switch-btn" onclick="switchCamera()">🔄</div>
-                    <canvas id="edit-mini-canvas"></canvas>
                 </div>
                 <button type="button" onclick="cancelEditScan()" style="background:#e9ecef; border:1px solid #94a3b8; color:#334155; padding:8px 18px; border-radius:8px; font-weight:bold; cursor:pointer;">スキャンをキャンセル</button>
             </div>
@@ -522,15 +619,64 @@
         </div>
     </div>
 
+    <!-- 管理者用画面 パス確認モーダル（既存解除パスと共通） -->
+    <div id="admin-auth-modal" class="overlay-modal">
+        <div class="overlay-card" style="max-width:400px;">
+            <h2>🔐 管理者認証</h2>
+            <p style="font-size:0.95rem; font-weight:bold; color:#475569; text-align:center; margin:0 0 14px;">
+                管理者用設定を開くには、解除パスワードを入力してください。
+            </p>
+            <input type="password" id="admin-pw-input" placeholder="パスワード"
+                style="width:100%; padding:14px; font-size:1.5rem; font-weight:900; text-align:center; border:2px solid #007bff; border-radius:12px; box-sizing:border-box; margin-bottom:14px;"
+                onkeydown="if(event.key==='Enter') submitAdminAuth()">
+            <button type="button" class="irep-confirm-btn" style="background:#007bff;" onclick="submitAdminAuth()">開く</button>
+            <button type="button" class="irep-cancel-btn" onclick="closeAdminAuthModal()">キャンセル</button>
+        </div>
+    </div>
+
+    <!-- 管理者用画面モーダル -->
+    <div id="admin-modal" class="modal">
+        <div class="modal-content">
+            <h2 style="margin-top:0;">🔐 管理者用設定</h2>
+
+            <div class="admin-section-card">
+                <div class="admin-section-title">📱 端末の設置場所</div>
+                <div id="admin-device-name" class="admin-current-val">未設定端末</div>
+                <button type="button" class="admin-action-btn" style="border:2px solid #007bff; color:#007bff;" onclick="setDeviceName()">設置場所を変更する</button>
+            </div>
+
+            <div class="admin-section-card">
+                <div class="admin-section-title">✉️ 報告先メールアドレス</div>
+                <div id="admin-report-email" class="admin-current-val"></div>
+                <button type="button" class="admin-action-btn" style="border:2px solid #17a2b8; color:#17a2b8;" onclick="setReportEmail()">メールアドレスを変更する</button>
+            </div>
+
+            <div class="admin-section-card">
+                <div class="admin-section-title">🔑 解除パスワード（共通）</div>
+                <div style="font-size:0.85rem; color:#475569; font-weight:bold; margin-bottom:10px;">
+                    NGロック解除・管理者呼び出し解除・履歴削除・この画面の認証で使用します。
+                </div>
+                <button type="button" class="admin-action-btn" style="border:2px solid #28a745; color:#28a745;" onclick="setDevicePassword()">パスワードを変更する</button>
+            </div>
+
+            <div class="admin-section-card">
+                <div class="admin-section-title">読取エンジン・解析サイズ</div>
+                <div id="engine-detail-box" class="engine-detail-box">読取エンジン：初期化中…</div>
+            </div>
+        </div>
+        <div style="padding:16px 20px; border-top:1px solid #ddd; display:flex; flex-direction:column; gap:10px;">
+            <button type="button" class="btn-sub" style="width:100%; height:52px; background:#007bff; color:#fff; font-size:1.1rem;" onclick="backToMgmtFromAdmin()">← マスター登録に戻る</button>
+            <button type="button" class="btn-sub" style="width:100%; height:48px; background:#6c757d; color:#fff; font-size:1rem;" onclick="closeAllAdminModals()">照合画面へ戻る</button>
+        </div>
+    </div>
+
     <!-- マスター管理モーダル -->
     <div id="mgmt-modal" class="modal">
         <div class="modal-content">
-            <h2 style="margin-top:0;">マスター登録・詳細設定</h2>
-            <div id="engine-detail-box" class="engine-detail-box">読取エンジン：初期化中…</div>
-
-            <button class="btn-sub" style="width:100%; margin-bottom:10px; padding:15px; border:2px solid #007bff; background:#fff; color:#007bff; font-weight:bold;" onclick="setDeviceName()">📱 この端末の設置場所を設定する</button>
-            <button class="btn-sub" style="width:100%; margin-bottom:10px; padding:15px; border:2px solid #17a2b8; background:#fff; color:#17a2b8; font-weight:bold;" onclick="setReportEmail()">✉️ 報告先メールアドレスを変更する</button>
-            <button class="btn-sub" style="width:100%; margin-bottom:20px; padding:15px; border:2px solid #28a745; background:#fff; color:#28a745; font-weight:bold;" onclick="setDevicePassword()">🔑 解除パスワードを変更する</button>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px;">
+                <h2 style="margin:0;">マスター登録</h2>
+                <button type="button" onclick="openAdminAuthModal()" style="padding:10px 14px; border-radius:10px; border:2px solid #475569; background:#f8fafc; color:#1e293b; font-size:0.95rem; font-weight:900; cursor:pointer; white-space:nowrap;">🔐 管理者用設定</button>
+            </div>
 
             <div style="padding:15px; background:#f4f7f9; border:2px solid #ccc; border-radius:15px; text-align:center; margin-bottom:20px;">
                 <div style="font-size:0.9rem; font-weight:900; color:#334155; margin-bottom:6px; text-align:left;">かんばん照合方式を選択して新規登録</div>
@@ -546,8 +692,10 @@
                 <div id="reg-status-row" class="reg-status-row"></div>
 
                 <div id="reg-camera-area" class="mini-video-wrap">
+                    <div class="mini-video-inner">
+                        <canvas id="mini-canvas"></canvas>
+                    </div>
                     <div class="camera-switch-btn" onclick="switchCamera()">🔄</div>
-                    <canvas id="mini-canvas"></canvas>
                 </div>
 
                 <div id="reg-range-area" class="range-editor" style="display:none;">
@@ -722,44 +870,26 @@ let mainJsQRReady = false;
 let lastMainJsQRAt = 0;
 
 function updateEngineUI() {
-    const badge = document.getElementById("engine-badge");
     const detail = document.getElementById("engine-detail-box");
+    if (!detail) return;
 
-    if (badge) {
-        badge.className = "engine-badge";
-        if (currentEngine === "zxing") {
-            badge.classList.add("is-zxing");
-            badge.innerText = "ZXing";
-        } else if (currentEngine === "jsqr") {
-            badge.classList.add("is-jsqr");
-            badge.innerText = "jsQR(予備)";
-        } else if (currentEngine === "none") {
-            badge.classList.add("is-err");
-            badge.innerText = "読取停止";
-        } else {
-            badge.innerText = "読取準備中";
-        }
+    detail.className = "engine-detail-box";
+    let label = "初期化中…";
+    if (currentEngine === "zxing") {
+        label = "ZXing (WebAssembly / Web Worker)";
+    } else if (currentEngine === "jsqr") {
+        label = qrWorker ? "jsQR（予備 / Web Worker）" : "jsQR（予備 / メインスレッド）";
+        detail.classList.add("is-fallback");
+    } else if (currentEngine === "none") {
+        label = "利用不可（vendor/ 内のファイルを確認してください）";
+        detail.classList.add("is-error");
     }
-
-    if (detail) {
-        detail.className = "engine-detail-box";
-        let label = "初期化中…";
-        if (currentEngine === "zxing") {
-            label = "ZXing (WebAssembly / Web Worker)";
-        } else if (currentEngine === "jsqr") {
-            label = qrWorker ? "jsQR（予備 / Web Worker）" : "jsQR（予備 / メインスレッド）";
-            detail.classList.add("is-fallback");
-        } else if (currentEngine === "none") {
-            label = "利用不可（vendor/ 内のファイルを確認してください）";
-            detail.classList.add("is-error");
-        }
-        const msTxt = lastDecodeMs > 0 ? ` / ${lastDecodeMs}ms` : "";
-        let html = `読取エンジン：${escapeHtml(label)}<br>解析サイズ：${escapeHtml(lastCropDimText)}${escapeHtml(msTxt)}`;
-        if (currentEngineError) {
-            html += `<br><span style="color:#b91c1c;">詳細：${escapeHtml(currentEngineError)}</span>`;
-        }
-        detail.innerHTML = html;
+    const msTxt = lastDecodeMs > 0 ? ` / ${lastDecodeMs}ms` : "";
+    let html = `読取エンジン：${escapeHtml(label)}<br>解析サイズ：${escapeHtml(lastCropDimText)}${escapeHtml(msTxt)}`;
+    if (currentEngineError) {
+        html += `<br><span style="color:#b91c1c;">詳細：${escapeHtml(currentEngineError)}</span>`;
     }
+    detail.innerHTML = html;
 }
 
 function loadMainThreadJsQR(reason) {
@@ -1371,14 +1501,16 @@ function drawMiniPreview(targetCtx) {
 
 function getScanContextState() {
     const isMgmtOpen = (document.getElementById("mgmt-modal").style.display === "flex");
+    const isAdminAuthOpen = (document.getElementById("admin-auth-modal").style.display === "flex");
+    const isAdminOpen = (document.getElementById("admin-modal").style.display === "flex");
     const isEditOpen = (document.getElementById("master-edit-modal").style.display === "flex");
     const isLogOpen = (document.getElementById("log-modal").style.display === "flex");
     const isIrepOpen = (document.getElementById("irep-modal").style.display === "flex");
     const isCountOpen = (document.getElementById("count-modal").style.display === "flex");
 
-    const isMgmtScanning = isMgmtOpen && !isEditOpen && regStep < 3;
+    const isMgmtScanning = isMgmtOpen && !isEditOpen && !isAdminOpen && !isAdminAuthOpen && regStep < 3;
     const isEditScanning = isEditOpen && editScanMode !== "";
-    const isMainScanning = !isMgmtOpen && !isEditOpen && !isLogOpen && !isIrepOpen && !isCountOpen &&
+    const isMainScanning = !isMgmtOpen && !isAdminOpen && !isAdminAuthOpen && !isEditOpen && !isLogOpen && !isIrepOpen && !isCountOpen &&
         !isProcessing && !isLocked && !isInterval &&
         ((masterSetMode && pendingMaster) || (!masterSetMode && activeMaster));
 
@@ -1585,6 +1717,66 @@ function tick() {
             animFrameId = null;
         }
     }
+}
+
+// ==========================================
+// 管理者用画面（認証・表示・遷移）
+// ==========================================
+
+function updateAdminModalDisplay() {
+    const devEl = document.getElementById("admin-device-name");
+    const mailEl = document.getElementById("admin-report-email");
+    if (devEl) {
+        devEl.innerText = sanitizeText(localStorage.getItem("kb_v19_device_name")) || "未設定端末";
+    }
+    if (mailEl) {
+        mailEl.innerText = getReportEmail();
+    }
+    updateEngineUI();
+}
+
+function openAdminAuthModal() {
+    if (isLocked) return;
+    bumpScanGeneration();
+    const input = document.getElementById("admin-pw-input");
+    input.value = "";
+    document.getElementById("admin-auth-modal").style.display = "flex";
+    setTimeout(() => { input.focus(); }, 50);
+}
+
+function closeAdminAuthModal() {
+    bumpScanGeneration();
+    document.getElementById("admin-auth-modal").style.display = "none";
+    document.getElementById("admin-pw-input").value = "";
+}
+
+function submitAdminAuth() {
+    const input = document.getElementById("admin-pw-input");
+    if (input.value === getDevicePassword()) {
+        input.value = "";
+        document.getElementById("admin-auth-modal").style.display = "none";
+        updateAdminModalDisplay();
+        bumpScanGeneration();
+        document.getElementById("admin-modal").style.display = "flex";
+    } else {
+        alert("パスワードが違います。");
+        input.value = "";
+        input.focus();
+    }
+}
+
+function backToMgmtFromAdmin() {
+    bumpScanGeneration();
+    document.getElementById("admin-modal").style.display = "none";
+    resetRegisterStep();
+    renderEditList();
+}
+
+function closeAllAdminModals() {
+    bumpScanGeneration();
+    document.getElementById("admin-auth-modal").style.display = "none";
+    document.getElementById("admin-modal").style.display = "none";
+    document.getElementById("mgmt-modal").style.display = "none";
 }
 
 // ==========================================
@@ -2638,8 +2830,11 @@ function toggleModal(id) {
     const willOpen = (m.style.display !== "flex");
     bumpScanGeneration();
     m.style.display = willOpen ? "flex" : "none";
+    if (id === "mgmt-modal" && !willOpen) {
+        document.getElementById("admin-auth-modal").style.display = "none";
+        document.getElementById("admin-modal").style.display = "none";
+    }
     if (willOpen && id === "mgmt-modal") {
-        updateEngineUI();
         resetRegisterStep();
         renderEditList();
     }
@@ -2859,6 +3054,7 @@ function setDeviceName() {
     
     if (newName !== null && sanitizeText(newName) !== "") {
         localStorage.setItem("kb_v19_device_name", sanitizeText(newName));
+        updateAdminModalDisplay();
         alert(`この端末を「${sanitizeText(newName)}」として登録しました。\n通知やメール報告の際にこの名前が使用されます。`);
     }
 }
@@ -2869,6 +3065,7 @@ function setReportEmail() {
     
     if (newEmail !== null && sanitizeText(newEmail) !== "") {
         localStorage.setItem("kb_v19_report_email", sanitizeText(newEmail));
+        updateAdminModalDisplay();
         alert(`報告先メールアドレスを「${sanitizeText(newEmail)}」に変更しました。`);
     }
 }
@@ -2924,7 +3121,7 @@ renderRecentLogs();
 updateMasterControlUI();
 updateCountDisplay();
 syncIdleStatusDisplay();
-updateEngineUI();
+updateAdminModalDisplay();
 initQRWorker();
 </script>
 
