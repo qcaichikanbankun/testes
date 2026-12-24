@@ -488,7 +488,7 @@
         <div id="slot-prompt">▲ 照合するクォーターを選択してください</div>
         <div class="slot-bar" id="slot-bar"></div>
         <div class="btn-group">
-            <button class="btn-main btn-irep" id="btn-irep-reflect" onclick="openIReporterModal()">📤 日報へ反映（枠を選択して反映）</button>
+            <button class="btn-main btn-irep" id="btn-irep-reflect" onclick="openIReporterModal()">📤 日報へ反映（クォーターを選択して反映）</button>
             <button class="btn-main" onclick="toggleModal('mgmt-modal')" style="background: #007bff; color: white;">⚙️ マスター登録</button>
             <button class="btn-sub" onclick="toggleModal('log-modal')" style="background: #6c757d; color: white;">📊 照合履歴</button>
             <button class="btn-main" onclick="triggerIphoneShortcut('管理者を呼ぶ')" style="background: #ffc107; color: black;">🔔 管理者を呼ぶ</button>
@@ -515,11 +515,11 @@
             <div style="font-size:0.8rem; color:#64748b; text-align:right; margin:-4px 0 10px;">
                 ※数を変更して反映すると、照合君のその枠の数も同じ値に揃います
             </div>
-            <div class="irep-preview" id="irep-target-preview">反映する枠を選択してください</div>
+            <div class="irep-preview" id="irep-target-preview">反映するクォーターを選択してください</div>
             <div class="irep-warn-danger" id="irep-zero-warn"></div>
             <div class="irep-warn">
                 ⚠️ i-Reporter側で <b>対象製品の加工日報（入力画面）</b> が開かれていることを確認してから押してください。<br>
-                <span style="font-size:0.85rem; font-weight:normal;">※反映は「上書き」のため、同じ枠で押し直しても二重加算されません。</span>
+                <span style="font-size:0.85rem; font-weight:normal;">※反映は「上書き」のため、同じクォーターで押し直しても二重加算されません。</span>
             </div>
             <a id="irep-open-link" class="irep-confirm-btn" href="#" onclick="return handleIReporterLaunch(event)">✅ i-Reporterへ反映して開く</a>
             <button type="button" class="irep-cancel-btn" onclick="closeIReporterModal()">キャンセル</button>
@@ -529,10 +529,10 @@
     <!-- 枠別カウント修正モーダル -->
     <div id="count-modal" class="overlay-modal">
         <div class="overlay-card">
-            <h2>枠別ケース数の確認・修正</h2>
+            <h2>クォーター別ケース数の確認・修正</h2>
             <div id="count-slot-rows"></div>
             <div class="move-box">
-                <div style="font-size:0.9rem; font-weight:bold; color:#334155;">誤って別の枠で数えた場合（加算移動）</div>
+                <div style="font-size:0.9rem; font-weight:bold; color:#334155;">誤って別のクォーターで数えた場合（加算移動）</div>
                 <div class="move-controls">
                     <select id="move-from-select"></select>
                     <span style="font-weight:900;">→</span>
