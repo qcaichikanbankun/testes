@@ -100,7 +100,7 @@
         .info-label { font-size: 1.1rem; margin-bottom: 2px; font-weight: bold; color: #eee; }
         #target-info { font-size: clamp(2rem, 4.4vh, 3.3rem); font-weight: 900; line-height: 1.1; word-break: break-all; color: #fff; text-shadow: 3px 3px 8px #000; }
 
-        /* 下部パネル（マスター変更・履歴・枠・ボタンを隙間なく一体化） */
+        /* 下部パネル（マスター変更・履歴・クォーター・ボタンを隙間なく一体化） */
         .master-panel { background:#f4f7f9; color:#333; padding: 10px 14px 4px; border-radius: 18px 18px 0 0; margin-top: auto; flex-shrink: 0; width: 100%; box-sizing: border-box; }
         #master-select {
             width: 100%;
@@ -151,7 +151,7 @@
             text-align: center;
         }
 
-        /* 時間帯枠選択バー（前残〜5Q） */
+        /* 時間帯クォーター選択バー（前残〜5Q） */
         .slot-bar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; padding: 10px 14px 2px; background: #ffffff; }
         .slot-btn {
             display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -179,7 +179,7 @@
         .btn-irep { grid-column: 1 / -1; height: 54px; font-size: 1.1rem; font-weight: 900; background: #198754; color: #fff; letter-spacing: 0.02em; }
         .btn-irep.reflected { background: #0d6efd; }
 
-        /* 確認モーダル・枠別修正モーダル・マスター編集モーダル・管理者認証モーダル */
+        /* 確認モーダル・クォーター別修正モーダル・マスター編集モーダル・管理者認証モーダル */
         .overlay-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.72); display: none; justify-content: center; align-items: center; z-index: 6000; padding: 16px; box-sizing: border-box; }
         #master-edit-modal { z-index: 6500; }
         #admin-auth-modal { z-index: 6600; }
@@ -1843,7 +1843,7 @@ function handleDecodedQRList(rawList) {
             playBeep("warn");
             document.body.className = "slot-wait";
             document.getElementById("status-display").style.fontSize = "clamp(2.4rem, 6vh, 4rem)";
-            document.getElementById("status-display").innerText = "枠を選択！";
+            document.getElementById("status-display").innerText = "クォーターを選択！";
 
             setTimeout(() => {
                 isProcessing = false;
@@ -3084,7 +3084,7 @@ function updateCountDisplay() {
             if (unreflected.length > 0) {
                 irepBtn.innerText = `📤 日報へ反映（未反映 ${unreflected.length}枠）`;
             } else {
-                irepBtn.innerText = `📤 日報へ反映（枠を選択して反映）`;
+                irepBtn.innerText = `📤 日報へ反映（クォーターを選択して反映）`;
             }
         }
     } else {
@@ -3148,7 +3148,7 @@ function openIReporterModal() {
     }
 
     const sel = document.getElementById("irep-slot-select");
-    sel.innerHTML = `<option value="">-- 枠を選択 --</option>` +
+    sel.innerHTML = `<option value="">-- クォーターを選択 --</option>` +
         TIME_SLOTS.map(s => {
             const cnt = slotCounts[s.key] || 0;
             const mark = (cnt > 0 && reflectedCounts[s.key] === cnt) ? " ✔" : "";
@@ -3205,7 +3205,7 @@ function updateIrepModalLink() {
     const link = document.getElementById("irep-open-link");
 
     if (!slotDef) {
-        preview.innerText = "反映する枠を選択してください";
+        preview.innerText = "反映するクォーターを選択してください";
         zeroWarn.style.display = "none";
         link.href = "#";
         link.style.opacity = "0.5";
@@ -3246,7 +3246,7 @@ function handleIReporterLaunch(event) {
     const slotKey = document.getElementById("irep-slot-select").value;
     if (!slotKey || !TIME_SLOTS.some(s => s.key === slotKey)) {
         event.preventDefault();
-        alert("反映する枠を選択してください。");
+        alert("反映するクォーターを選択してください。");
         return false;
     }
     const rawVal = document.getElementById("irep-count-input").value.trim();
@@ -3260,7 +3260,7 @@ function handleIReporterLaunch(event) {
     const url = buildIReporterSetClusterUrl(slotKey, parsed);
     if (!url) {
         event.preventDefault();
-        alert("反映先の枠が不正です。");
+        alert("反映先のクォーターが不正です。");
         return false;
     }
 
@@ -3279,7 +3279,7 @@ function handleIReporterLaunch(event) {
 }
 
 // ==========================================
-// 枠別カウント修正モーダル
+// クォーター別カウント修正モーダル
 // ==========================================
 
 function openCountModal() {
@@ -3347,7 +3347,7 @@ function moveSlotCount() {
     const fromKey = document.getElementById("move-from-select").value;
     const toKey = document.getElementById("move-to-select").value;
     if (fromKey === toKey) {
-        alert("移動元と移動先が同じ枠です。");
+        alert("移動元と移動先が同じクォーターです。");
         return;
     }
     const moveVal = slotCounts[fromKey] || 0;
@@ -3539,8 +3539,8 @@ function confirmFinish() {
     if (isLocked) return;
     const unreflected = getUnreflectedSummary();
     const msg = unreflected.length > 0
-        ? `i-Reporterへ未反映の良品ケース数があります：\n${unreflected.join("\n")}\n\nこのまま生産を終了しますか？（すべての枠カウントがリセットされます）`
-        : "生産を終了しますか？\n（すべての枠カウントもリセットされます）";
+        ? `i-Reporterへ未反映の良品ケース数があります：\n${unreflected.join("\n")}\n\nこのまま生産を終了しますか？（すべてのクォーターカウントがリセットされます）`
+        : "生産を終了しますか？\n（すべてのクォーターカウントもリセットされます）";
     if (confirm(msg)) {
         activeMaster = null;
         pendingMaster = null;
