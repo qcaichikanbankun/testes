@@ -567,7 +567,7 @@
                 <div id="irep-product-name" style="font-size:1.35rem; font-weight:900; margin-top:2px; word-break:break-all;">未選択</div>
             </div>
             <div class="irep-row">
-                <label for="irep-slot-select">反映する枠</label>
+                <label for="irep-slot-select">反映するクォーター</label>
                 <select id="irep-slot-select" onchange="onIrepSlotChange()"></select>
             </div>
             <div class="irep-row">
@@ -575,7 +575,7 @@
                 <input type="number" id="irep-count-input" min="0" step="1" inputmode="numeric" oninput="updateIrepModalLink()">
             </div>
             <div style="font-size:0.8rem; color:#64748b; text-align:right; margin:-4px 0 10px;">
-                ※数を変更して反映すると、照合君のその枠の数も同じ値に揃います
+                ※数を変更して反映すると、照合君のそのクォーターの数も同じ値に揃います
             </div>
             <div class="irep-preview" id="irep-target-preview">反映するクォーターを選択してください</div>
             <div class="irep-warn-danger" id="irep-zero-warn"></div>
@@ -1352,7 +1352,7 @@ function syncIdleStatusDisplay() {
     if (activeMaster && !currentSlot) {
         document.body.className = "slot-wait";
         statusEl.style.fontSize = "clamp(2.4rem, 6.2vh, 4.2rem)";
-        statusEl.innerText = "枠を選択";
+        statusEl.innerText = "クォーターを選択";
     } else {
         document.body.className = "";
         statusEl.style.fontSize = "";
