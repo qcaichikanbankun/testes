@@ -2,7 +2,7 @@
 // WASM / JS をローカルキャッシュしてオフラインでも照合を止めない構成
 // ※ファイル（特に vendor/ 配下）を差し替えたら CACHE_NAME の数字を更新すること
 
-const CACHE_NAME = "kanban-checker-zxing-v3";
+const CACHE_NAME = "kanban-checker-zxing-v4";
 
 const CORE_ASSETS = [
     "./",
