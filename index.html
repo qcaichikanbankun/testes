@@ -234,7 +234,7 @@
         .engine-detail-box.is-fallback { background: #fff7ed; border-color: #f97316; color: #9a3412; }
         .engine-detail-box.is-error { background: #fef2f2; border-color: #dc3545; color: #991b1b; }
 
-        /* 照合モード切替・指定桁エディタ（1枚方式） */
+        /* 照合モード切替・指定桁エディタ */
         .mode-toggle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
         .mode-btn {
             padding: 10px 8px;
@@ -350,6 +350,67 @@
             display: none;
         }
 
+        /* 2個目のかんばんQRカード（任意・OR照合用） */
+        .sub-qr-card {
+            background: #f0f9ff;
+            border: 2px dashed #0284c7;
+            border-radius: 12px;
+            padding: 10px 12px;
+            margin: 10px 0 12px;
+            text-align: left;
+        }
+        .sub-qr-card.is-set {
+            border-style: solid;
+            border-color: #0284c7;
+            background: #e0f2fe;
+        }
+        .sub-qr-header {
+            font-size: 0.92rem;
+            font-weight: 900;
+            color: #0c4a6e;
+            margin-bottom: 4px;
+        }
+        .sub-qr-meta {
+            font-size: 0.84rem;
+            font-weight: bold;
+            color: #334155;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+        .sub-qr-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .sub-qr-btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 10px 8px;
+            border-radius: 8px;
+            border: 2px solid #0284c7;
+            background: #fff;
+            color: #0369a1;
+            font-size: 0.88rem;
+            font-weight: 900;
+            cursor: pointer;
+        }
+        .sub-qr-btn-del {
+            flex: 0 0 auto;
+            min-width: 0;
+            padding: 10px 14px;
+            border-color: #dc3545;
+            color: #dc3545;
+        }
+        .sub-qr-scan-area {
+            display: none;
+            background: #fff;
+            border: 2px solid #0284c7;
+            border-radius: 12px;
+            padding: 10px;
+            margin-top: 10px;
+            text-align: center;
+        }
+
         .master-mode-badge {
             display: inline-block;
             font-size: 0.78rem;
@@ -360,6 +421,7 @@
         }
         .badge-exact { background: #e2e8f0; color: #334155; }
         .badge-range { background: #dbeafe; color: #1d4ed8; }
+        .badge-or { background: #e0f2fe; color: #0369a1; border: 1px solid #38bdf8; }
         .master-snippet {
             font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
             font-size: 0.78rem;
@@ -554,7 +616,7 @@
                 <input type="text" id="edit-product-name" style="width:100%; padding:11px 12px; font-size:1.2rem; border-radius:10px; border:2px solid #007bff; font-weight:900; box-sizing:border-box;">
             </div>
 
-            <div style="font-size:0.9rem; font-weight:900; color:#334155; margin-bottom:5px;">かんばん照合方式</div>
+            <div style="font-size:0.9rem; font-weight:900; color:#334155; margin-bottom:5px;">かんばんQR①の照合方式</div>
             <div class="mode-toggle-row">
                 <button type="button" id="edit-mode-exact" class="mode-btn active" onclick="setEditMatchMode('exact')">完全一致<small>工程内かんばん等</small></button>
                 <button type="button" id="edit-mode-range" class="mode-btn" onclick="setEditMatchMode('range')">指定桁のみ一致<small>客先かんばん等</small></button>
@@ -563,7 +625,7 @@
             <div class="edit-meta-box">
                 <div id="edit-qr-meta"></div>
                 <div class="edit-scan-btns">
-                    <button type="button" class="edit-scan-btn" onclick="startEditScan('kanban')">📷 かんばんを読直</button>
+                    <button type="button" class="edit-scan-btn" onclick="startEditScan('kanban')">📷 QR①を読直</button>
                     <button type="button" class="edit-scan-btn" onclick="startEditScan('guide')">📷 照合ガイド読直</button>
                 </div>
             </div>
@@ -579,39 +641,28 @@
                 <button type="button" onclick="cancelEditScan()" style="background:#e9ecef; border:1px solid #94a3b8; color:#334155; padding:8px 18px; border-radius:8px; font-weight:bold; cursor:pointer;">スキャンをキャンセル</button>
             </div>
 
-            <div id="edit-range-area" class="range-editor" style="display:none;">
-                <div id="edit-range-info" class="range-info"></div>
-                <div class="bound-controls">
-                    <div class="bound-box">
-                        <label for="edit-start-input">開始桁（1文字目＝1）</label>
-                        <div class="bound-stepper">
-                            <button type="button" class="bound-step-btn" onclick="adjustRangeBound('edit', 'start', -1)">−</button>
-                            <input type="number" id="edit-start-input" class="bound-input" min="1" inputmode="numeric" oninput="onRangeInputChange('edit')">
-                            <button type="button" class="bound-step-btn" onclick="adjustRangeBound('edit', 'start', 1)">＋</button>
+            <div id="edit-range-area" class="range-editor" style="display:none;"></div>
+
+            <!-- 編集モーダル：2個目のかんばんQR（任意・OR照合用） -->
+            <div id="edit-qr2-card" class="sub-qr-card">
+                <div class="sub-qr-header">かんばんQR②（任意・OR照合用）</div>
+                <div id="edit-qr2-meta" class="sub-qr-meta"></div>
+                <div id="edit-qr2-mode-row" class="mode-toggle-row" style="display:none; margin-bottom:8px;">
+                    <button type="button" id="edit2-mode-exact" class="mode-btn active" onclick="setEdit2MatchMode('exact')">完全一致<small>工程内かんばん等</small></button>
+                    <button type="button" id="edit2-mode-range" class="mode-btn" onclick="setEdit2MatchMode('range')">指定桁のみ一致<small>客先かんばん等</small></button>
+                </div>
+                <div id="edit-qr2-actions" class="sub-qr-actions"></div>
+                <div id="edit-qr2-scan-area" class="sub-qr-scan-area">
+                    <div id="edit-qr2-scan-banner" class="step-banner step-1">2個目のかんばんQRをかざしてください</div>
+                    <div class="mini-video-wrap">
+                        <div class="mini-video-inner">
+                            <canvas id="edit2-mini-canvas"></canvas>
                         </div>
+                        <div class="camera-switch-btn" onclick="switchCamera()">🔄</div>
                     </div>
-                    <div class="bound-box">
-                        <label for="edit-end-input">終了桁</label>
-                        <div class="bound-stepper">
-                            <button type="button" class="bound-step-btn" onclick="adjustRangeBound('edit', 'end', -1)">−</button>
-                            <input type="number" id="edit-end-input" class="bound-input" min="1" inputmode="numeric" oninput="onRangeInputChange('edit')">
-                            <button type="button" class="bound-step-btn" onclick="adjustRangeBound('edit', 'end', 1)">＋</button>
-                        </div>
-                    </div>
+                    <button type="button" onclick="cancelEditScan()" style="background:#e9ecef; border:1px solid #94a3b8; color:#334155; padding:8px 18px; border-radius:8px; font-weight:bold; cursor:pointer;">スキャンをキャンセル</button>
                 </div>
-                <div class="tap-mode-row">
-                    <span>文字マスをタップして設定：</span>
-                    <button type="button" id="edit-tap-start-btn" class="tap-pill active" onclick="setRangeTapTarget('edit', 'start')">開始桁</button>
-                    <button type="button" id="edit-tap-end-btn" class="tap-pill" onclick="setRangeTapTarget('edit', 'end')">終了桁</button>
-                </div>
-                <div class="legend-row">
-                    <span><i class="legend-dot" style="background:#bbf7d0; border:1px solid #16a34a;"></i>照合する桁</span>
-                    <span><i class="legend-dot" style="background:#e2e8f0; border:1px solid #cbd5e1;"></i>無視する桁</span>
-                    <span>（␣＝半角スペース）</span>
-                </div>
-                <div id="edit-char-grid" class="char-grid"></div>
-                <div id="edit-slice-preview" class="slice-preview-box"></div>
-                <div id="edit-range-warn" class="range-warn-box"></div>
+                <div id="edit2-range-area" class="range-editor" style="display:none;"></div>
             </div>
 
             <button type="button" class="irep-confirm-btn" onclick="saveEditedMaster()">💾 変更を保存する</button>
@@ -698,43 +749,33 @@
                     <div class="camera-switch-btn" onclick="switchCamera()">🔄</div>
                 </div>
 
-                <div id="reg-range-area" class="range-editor" style="display:none;">
-                    <div id="reg-range-info" class="range-info"></div>
-                    <div class="bound-controls">
-                        <div class="bound-box">
-                            <label for="reg-start-input">開始桁（1文字目＝1）</label>
-                            <div class="bound-stepper">
-                                <button type="button" class="bound-step-btn" onclick="adjustRangeBound('reg', 'start', -1)">−</button>
-                                <input type="number" id="reg-start-input" class="bound-input" min="1" inputmode="numeric" oninput="onRangeInputChange('reg')">
-                                <button type="button" class="bound-step-btn" onclick="adjustRangeBound('reg', 'start', 1)">＋</button>
-                            </div>
-                        </div>
-                        <div class="bound-box">
-                            <label for="reg-end-input">終了桁</label>
-                            <div class="bound-stepper">
-                                <button type="button" class="bound-step-btn" onclick="adjustRangeBound('reg', 'end', -1)">−</button>
-                                <input type="number" id="reg-end-input" class="bound-input" min="1" inputmode="numeric" oninput="onRangeInputChange('reg')">
-                                <button type="button" class="bound-step-btn" onclick="adjustRangeBound('reg', 'end', 1)">＋</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="tap-mode-row">
-                        <span>文字マスをタップして設定：</span>
-                        <button type="button" id="reg-tap-start-btn" class="tap-pill active" onclick="setRangeTapTarget('reg', 'start')">開始桁</button>
-                        <button type="button" id="reg-tap-end-btn" class="tap-pill" onclick="setRangeTapTarget('reg', 'end')">終了桁</button>
-                    </div>
-                    <div class="legend-row">
-                        <span><i class="legend-dot" style="background:#bbf7d0; border:1px solid #16a34a;"></i>照合する桁</span>
-                        <span><i class="legend-dot" style="background:#e2e8f0; border:1px solid #cbd5e1;"></i>無視する桁</span>
-                        <span>（␣＝半角スペース）</span>
-                    </div>
-                    <div id="reg-char-grid" class="char-grid"></div>
-                    <div id="reg-slice-preview" class="slice-preview-box"></div>
-                    <div id="reg-range-warn" class="range-warn-box"></div>
-                </div>
+                <div id="reg-range-area" class="range-editor" style="display:none;"></div>
 
                 <div id="reg-name-area" style="display:none; margin-top:10px;">
                     <div id="reg-exact-info" style="display:none; font-size:0.9rem; font-weight:bold; color:#1b5e20; margin-bottom:8px;"></div>
+
+                    <!-- 新規登録：2個目のかんばんQR（任意・OR照合用） -->
+                    <div id="reg-qr2-card" class="sub-qr-card">
+                        <div class="sub-qr-header">かんばんQR②（任意・固定2QR品のみ）</div>
+                        <div id="reg-qr2-meta" class="sub-qr-meta"></div>
+                        <div id="reg-qr2-mode-row" class="mode-toggle-row" style="display:none; margin-bottom:8px;">
+                            <button type="button" id="reg2-mode-exact" class="mode-btn active" onclick="setReg2MatchMode('exact')">完全一致<small>工程内かんばん等</small></button>
+                            <button type="button" id="reg2-mode-range" class="mode-btn" onclick="setReg2MatchMode('range')">指定桁のみ一致<small>客先かんばん等</small></button>
+                        </div>
+                        <div id="reg-qr2-actions" class="sub-qr-actions"></div>
+                        <div id="reg-qr2-scan-area" class="sub-qr-scan-area">
+                            <div id="reg-qr2-scan-banner" class="step-banner step-1">2個目のかんばんQRをかざしてください</div>
+                            <div class="mini-video-wrap">
+                                <div class="mini-video-inner">
+                                    <canvas id="reg2-mini-canvas"></canvas>
+                                </div>
+                                <div class="camera-switch-btn" onclick="switchCamera()">🔄</div>
+                            </div>
+                            <button type="button" onclick="cancelReg2Scan()" style="background:#e9ecef; border:1px solid #94a3b8; color:#334155; padding:8px 18px; border-radius:8px; font-weight:bold; cursor:pointer;">スキャンをキャンセル</button>
+                        </div>
+                        <div id="reg2-range-area" class="range-editor" style="display:none;"></div>
+                    </div>
+
                     <input type="text" id="reg-product-name" placeholder="品番 / 製品名を入力" style="width:92%; padding:14px; font-size:1.35rem; border-radius:10px; border:2px solid #28a745; font-weight:bold; text-align:center; margin-bottom:12px; box-sizing:border-box;">
                     <button type="button" class="btn-main" style="width:100%; padding:20px; background:#28a745; color:#fff; font-size:1.3rem; font-weight:bold;" onclick="confirmRegisterMaster()">✅ この内容で登録する</button>
                 </div>
@@ -835,19 +876,23 @@ const CROP_RATIO = 1.0;       // プレビュー正方形（1080×1080等）全�
 const MAX_CROP_SIZE = 1080;   // 1080pは縮小せず等倍解析（4K等の超解像度のみ1080px上限）
 const MIN_SCAN_GAP_MS = 45;   // Worker解析完了後の最小インターバル（発熱・電池消費抑制）
 const WORKER_TIMEOUT_MS = 4500;
-const SEEN_WINDOW_MS = 1500;  // 同一QRの2回確認を許容する時間幅（複雑QRの1フレーム取りこぼし対策）
+const SEEN_WINDOW_MS = 1500;  // 同一QR（またはOR一致）の連続確認を許容する時間幅
 
 const video = document.getElementById("camera-video");
 const miniCanvasElement = document.getElementById("mini-canvas");
 const miniCanvas = miniCanvasElement.getContext("2d");
+const reg2MiniCanvasElement = document.getElementById("reg2-mini-canvas");
+const reg2MiniCanvas = reg2MiniCanvasElement.getContext("2d");
 const editMiniCanvasElement = document.getElementById("edit-mini-canvas");
 const editMiniCanvas = editMiniCanvasElement.getContext("2d");
+const edit2MiniCanvasElement = document.getElementById("edit2-mini-canvas");
+const edit2MiniCanvas = edit2MiniCanvasElement.getContext("2d");
 
 // モーダル用プレビューキャンバスは初回のみサイズ設定（毎フレームの再確保を防止）
-miniCanvasElement.width = 400;
-miniCanvasElement.height = 400;
-editMiniCanvasElement.width = 400;
-editMiniCanvasElement.height = 400;
+[miniCanvasElement, reg2MiniCanvasElement, editMiniCanvasElement, edit2MiniCanvasElement].forEach(c => {
+    c.width = 400;
+    c.height = 400;
+});
 
 // 解析切り出し専用のオフスクリーンキャンバス（プレビュー描画は<video>直表示）
 const cropCanvasElement = document.createElement("canvas");
@@ -944,7 +989,11 @@ function initQRWorker() {
                 if (typeof msg.elapsedMs === "number") lastDecodeMs = msg.elapsedMs;
                 if (msg.skipped) return;
                 if (msg.gen !== scanGeneration) return; // モード切替前の古いフレーム結果は破棄
-                handleDecodedQR(msg.found ? msg.text : "");
+                // 複数QR配列（msg.texts）と従来の単一文字列（msg.text）の両方を受け入れ可能
+                const texts = Array.isArray(msg.texts)
+                    ? msg.texts
+                    : (msg.found && msg.text ? [msg.text] : []);
+                handleDecodedQRList(texts);
             }
         };
         qrWorker.onerror = (err) => {
@@ -999,9 +1048,24 @@ function escapeHtml(str) {
         .replace(/'/g, "&#39;");
 }
 
+// ==========================================
+// マスター正規化・照合（最大2個のかんばんQRのOR照合対応）
+// ==========================================
+
 function normalizeMasterRecord(m) {
     if (!m || typeof m !== "object") {
-        return { name: "", kanbanCode: "", guideCode: "", matchMode: "exact", matchStart: 1, matchEnd: 0 };
+        return {
+            name: "",
+            kanbanCode: "",
+            guideCode: "",
+            matchMode: "exact",
+            matchStart: 1,
+            matchEnd: 0,
+            kanbanCode2: "",
+            matchMode2: "exact",
+            matchStart2: 1,
+            matchEnd2: 0
+        };
     }
     const matchMode = (m.matchMode === "range") ? "range" : "exact";
     const kanbanCode = (matchMode === "range")
@@ -1022,30 +1086,69 @@ function normalizeMasterRecord(m) {
         matchStart = 1;
         matchEnd = len;
     }
+
+    const matchMode2 = (m.matchMode2 === "range") ? "range" : "exact";
+    const rawK2 = m.kanbanCode2 || "";
+    const hasK2 = sanitizeText(rawK2) !== "";
+    const kanbanCode2 = hasK2
+        ? ((matchMode2 === "range") ? sanitizeRangeText(rawK2) : sanitizeText(rawK2))
+        : "";
+    const len2 = kanbanCode2.length;
+    let matchStart2 = Number(m.matchStart2);
+    let matchEnd2 = Number(m.matchEnd2);
+    if (len2 > 0 && matchMode2 === "range") {
+        if (!Number.isInteger(matchStart2) || matchStart2 < 1) matchStart2 = 1;
+        if (!Number.isInteger(matchEnd2) || matchEnd2 < matchStart2) matchEnd2 = len2;
+        matchStart2 = Math.min(matchStart2, len2);
+        matchEnd2 = Math.min(matchEnd2, len2);
+    } else {
+        matchStart2 = 1;
+        matchEnd2 = len2;
+    }
+
     return {
         name: sanitizeText(m.name || ""),
         kanbanCode: kanbanCode,
         guideCode: guideCode,
         matchMode: matchMode,
         matchStart: matchStart,
-        matchEnd: matchEnd
+        matchEnd: matchEnd,
+        kanbanCode2: kanbanCode2,
+        matchMode2: matchMode2,
+        matchStart2: matchStart2,
+        matchEnd2: matchEnd2
     };
 }
 
-function getMasterMatchModeLabel(m) {
-    if (m && m.matchMode === "range") {
-        const len = Math.max(0, m.matchEnd - m.matchStart + 1);
-        return `指定桁：${m.matchStart}〜${m.matchEnd}桁（${len}文字）`;
+function getSingleMatchModeLabel(mode, start, end) {
+    if (mode === "range") {
+        const len = Math.max(0, end - start + 1);
+        return `指定桁：${start}〜${end}桁（${len}文字）`;
     }
     return "完全一致";
 }
 
-function isKanbanMatch(master, rawRangeQr, exactQr) {
-    if (!master) return false;
-    if (master.matchMode === "range") {
-        const base = sanitizeRangeText(master.kanbanCode);
-        const start = Number(master.matchStart);
-        const end = Number(master.matchEnd);
+function getMasterMatchModeLabel(m) {
+    if (!m) return "完全一致";
+    return getSingleMatchModeLabel(m.matchMode, m.matchStart, m.matchEnd);
+}
+
+function getMasterMatchModeSummary(m) {
+    if (!m) return "完全一致";
+    const l1 = getSingleMatchModeLabel(m.matchMode, m.matchStart, m.matchEnd);
+    if (m.kanbanCode2) {
+        const l2 = getSingleMatchModeLabel(m.matchMode2, m.matchStart2, m.matchEnd2);
+        return `QR① ${l1} ／ QR② ${l2}（OR照合）`;
+    }
+    return l1;
+}
+
+function isSingleKanbanMatch(baseCode, mode, startNum, endNum, rawRangeQr, exactQr) {
+    if (!baseCode) return false;
+    if (mode === "range") {
+        const base = sanitizeRangeText(baseCode);
+        const start = Number(startNum);
+        const end = Number(endNum);
         if (!base || !Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start || end > base.length) {
             return false;
         }
@@ -1053,7 +1156,22 @@ function isKanbanMatch(master, rawRangeQr, exactQr) {
         if (scanned.length < end) return false;
         return scanned.slice(start - 1, end) === base.slice(start - 1, end);
     }
-    return sanitizeText(exactQr) === sanitizeText(master.kanbanCode);
+    return sanitizeText(exactQr) === sanitizeText(baseCode);
+}
+
+function getMatchedKanbanSlot(master, rawRangeQr, exactQr) {
+    if (!master) return 0;
+    if (isSingleKanbanMatch(master.kanbanCode, master.matchMode, master.matchStart, master.matchEnd, rawRangeQr, exactQr)) {
+        return 1;
+    }
+    if (master.kanbanCode2 && isSingleKanbanMatch(master.kanbanCode2, master.matchMode2, master.matchStart2, master.matchEnd2, rawRangeQr, exactQr)) {
+        return 2;
+    }
+    return 0;
+}
+
+function isKanbanMatch(master, rawRangeQr, exactQr) {
+    return getMatchedKanbanSlot(master, rawRangeQr, exactQr) > 0;
 }
 
 function createEmptySlotCounts() {
@@ -1161,14 +1279,16 @@ function getUnreflectedSummary() {
 
 let pendingMaster = null;
 let isProcessing = false;
+let lastSeenMode = "";
 let lastSeenQR = "";
 let lastSeenAt = 0;
 let seenCount = 0;
+let ngAnyCount = 0;
 let consecutiveMisses = 0;
 let masterSetMode = false;
 let isSendingReport = false;
 
-// 新規マスター登録ステップ用変数（完全一致・指定桁一致ともに3ステップ）
+// 新規マスター登録ステップ用変数（QR①・照合ガイド・品番＋任意QR②）
 let regMatchMode = "exact";
 let regStep = 1;
 let tempKanbanCode = "";
@@ -1178,7 +1298,17 @@ let regEnd = 1;
 let regTapTarget = "start";
 let regCooldown = false;
 
-// マスター編集モーダル用変数
+// 新規マスター登録：2個目のかんばんQR用変数
+let regMatchMode2 = "exact";
+let tempKanbanCode2 = "";
+let tempKanbanRaw2 = "";
+let reg2Start = 1;
+let reg2End = 1;
+let reg2TapTarget = "start";
+let regScan2Active = false;
+let regScan2Cooldown = false;
+
+// マスター編集モーダル用変数（QR①・照合ガイド・任意QR②）
 let editIndex = -1;
 let editOriginalMode = "exact";
 let editRescannedKanban = false;
@@ -1188,13 +1318,24 @@ let editGuideCode = "";
 let editStart = 1;
 let editEnd = 1;
 let editTapTarget = "start";
-let editScanMode = "";
+
+let editOriginalMode2 = "none"; // "none" | "exact" | "range"
+let editRescannedKanban2 = false;
+let editMatchMode2 = "exact";
+let editKanbanCode2 = "";
+let edit2Start = 1;
+let edit2End = 1;
+let edit2TapTarget = "start";
+
+let editScanMode = ""; // "" | "kanban" | "kanban2" | "guide"
 let editScanCooldown = false;
 
 function resetSeenQR() {
+    lastSeenMode = "";
     lastSeenQR = "";
     lastSeenAt = 0;
     seenCount = 0;
+    ngAnyCount = 0;
     consecutiveMisses = 0;
 }
 
@@ -1374,15 +1515,11 @@ async function initCamera(isAutoResume = false) {
             }
         }
         
-        if (currentFacingMode === "user") {
-            video.classList.add("mirror");
-            miniCanvasElement.classList.add("mirror");
-            editMiniCanvasElement.classList.add("mirror");
-        } else {
-            video.classList.remove("mirror");
-            miniCanvasElement.classList.remove("mirror");
-            editMiniCanvasElement.classList.remove("mirror");
-        }
+        const mirrorTargets = [video, miniCanvasElement, reg2MiniCanvasElement, editMiniCanvasElement, edit2MiniCanvasElement];
+        mirrorTargets.forEach(el => {
+            if (currentFacingMode === "user") el.classList.add("mirror");
+            else el.classList.remove("mirror");
+        });
 
         needsCameraRestartOnReturn = false;
         lastVideoTime = -1;
@@ -1508,7 +1645,7 @@ function getScanContextState() {
     const isIrepOpen = (document.getElementById("irep-modal").style.display === "flex");
     const isCountOpen = (document.getElementById("count-modal").style.display === "flex");
 
-    const isMgmtScanning = isMgmtOpen && !isEditOpen && !isAdminOpen && !isAdminAuthOpen && regStep < 3;
+    const isMgmtScanning = isMgmtOpen && !isEditOpen && !isAdminOpen && !isAdminAuthOpen && (regStep < 3 || regScan2Active);
     const isEditScanning = isEditOpen && editScanMode !== "";
     const isMainScanning = !isMgmtOpen && !isAdminOpen && !isAdminAuthOpen && !isEditOpen && !isLogOpen && !isIrepOpen && !isCountOpen &&
         !isProcessing && !isLocked && !isInterval &&
@@ -1518,16 +1655,67 @@ function getScanContextState() {
         isMgmtScanning,
         isEditScanning,
         isMainScanning,
-        shouldScan: (isEditScanning && !editScanCooldown) || (isMgmtScanning && !regCooldown) || isMainScanning
+        shouldScan: (isEditScanning && !editScanCooldown) || (isMgmtScanning && !regCooldown && !regScan2Cooldown) || isMainScanning
     };
 }
 
-function handleDecodedQR(rawData) {
-    const now = Date.now();
-    const scannedRange = sanitizeRangeText(rawData);
-    const scannedExact = sanitizeText(rawData);
+function pickPreferredCandidate(candidates, excludeExactList) {
+    const dupSet = new Set(excludeExactList.map(v => sanitizeText(v)).filter(Boolean));
+    const preferred = candidates.filter(c => !dupSet.has(c.exact));
+    return preferred.length > 0 ? preferred[0] : candidates[0];
+}
 
-    if (scannedExact === "") {
+function confirmSingleCandidate(modeKey, candidate, now) {
+    if (lastSeenMode === modeKey && candidate.range === lastSeenQR && (now - lastSeenAt <= SEEN_WINDOW_MS)) {
+        seenCount++;
+    } else {
+        lastSeenMode = modeKey;
+        lastSeenQR = candidate.range;
+        seenCount = 1;
+        ngAnyCount = 0;
+    }
+    lastSeenAt = now;
+    return seenCount >= 2;
+}
+
+function recordMismatchStreak(modeKey, candidates, now) {
+    const ngKey = candidates.map(c => c.range).sort().join("\n");
+    if (lastSeenMode === modeKey && (now - lastSeenAt <= SEEN_WINDOW_MS)) {
+        ngAnyCount++;
+        if (ngKey === lastSeenQR) {
+            seenCount++;
+        } else {
+            lastSeenQR = ngKey;
+            seenCount = 1;
+        }
+    } else {
+        lastSeenMode = modeKey;
+        lastSeenQR = ngKey;
+        seenCount = 1;
+        ngAnyCount = 1;
+    }
+    lastSeenAt = now;
+    // 同一の誤QRなら2回、別々の誤QRが交互に映った場合は3回でNG確定
+    return seenCount >= 2 || ngAnyCount >= 3;
+}
+
+function handleDecodedQRList(rawList) {
+    const now = Date.now();
+    const candidates = [];
+    const seenSet = new Set();
+
+    if (Array.isArray(rawList)) {
+        for (const rawData of rawList) {
+            const scannedRange = sanitizeRangeText(rawData);
+            const scannedExact = sanitizeText(rawData);
+            if (scannedExact === "") continue;
+            if (seenSet.has(scannedRange)) continue;
+            seenSet.add(scannedRange);
+            candidates.push({ range: scannedRange, exact: scannedExact });
+        }
+    }
+
+    if (candidates.length === 0) {
         consecutiveMisses++;
         if (consecutiveMisses >= 2 || (now - lastSeenAt > SEEN_WINDOW_MS)) {
             resetSeenQR();
@@ -1536,30 +1724,38 @@ function handleDecodedQR(rawData) {
     }
 
     consecutiveMisses = 0;
-    if (scannedRange === lastSeenQR && (now - lastSeenAt <= SEEN_WINDOW_MS)) {
-        seenCount++;
-    } else {
-        lastSeenQR = scannedRange;
-        seenCount = 1;
-    }
-    lastSeenAt = now;
-
-    if (seenCount < 2) return;
-
     const ctx = getScanContextState();
 
-    // 1. マスター編集モーダル内のスキャン
+    // 1. マスター編集モーダル内のスキャン（複数検出時は既登録の別枠QRを除外して優先）
     if (ctx.isEditScanning && !editScanCooldown) {
+        let excludes = [];
+        if (editScanMode === "kanban") excludes = [editKanbanCode2, editGuideCode];
+        else if (editScanMode === "kanban2") excludes = [editKanbanCode, editGuideCode];
+        else if (editScanMode === "guide") excludes = [editKanbanCode, editKanbanCode2];
+        const pick = pickPreferredCandidate(candidates, excludes);
+        if (!confirmSingleCandidate("edit_" + editScanMode, pick, now)) return;
         bumpScanGeneration();
-        handleEditScan(scannedRange, scannedExact);
+        handleEditScan(pick.range, pick.exact);
         return;
     }
 
     // 2. マスター新規登録モーダル内の自動スキャン
-    if (ctx.isMgmtScanning && !regCooldown) {
-        bumpScanGeneration();
-        handleAutoRegisterScan(scannedRange, scannedExact);
-        return;
+    if (ctx.isMgmtScanning) {
+        if (regScan2Active && !regScan2Cooldown) {
+            const pick = pickPreferredCandidate(candidates, [tempKanbanCode, tempGuideCode]);
+            if (!confirmSingleCandidate("reg2", pick, now)) return;
+            bumpScanGeneration();
+            handleReg2Scan(pick.range, pick.exact);
+            return;
+        }
+        if (regStep < 3 && !regCooldown) {
+            const excludes = (regStep === 2) ? [tempKanbanCode] : [];
+            const pick = pickPreferredCandidate(candidates, excludes);
+            if (!confirmSingleCandidate("reg_" + regStep, pick, now)) return;
+            bumpScanGeneration();
+            handleAutoRegisterScan(pick.range, pick.exact);
+            return;
+        }
     }
 
     // 3. メイン画面でのスキャン処理
@@ -1567,10 +1763,23 @@ function handleDecodedQR(rawData) {
 
     // ▼ マスター変更（照合ガイドQR読取待ち・常に完全一致） ▼
     if (masterSetMode && pendingMaster) {
-        isProcessing = true;
-        bumpScanGeneration();
+        const targetGuide = sanitizeText(pendingMaster.guideCode);
+        const guideMatched = candidates.some(c => c.exact === targetGuide);
 
-        if (scannedExact === sanitizeText(pendingMaster.guideCode)) {
+        if (guideMatched) {
+            if (lastSeenMode === "guide_ok" && (now - lastSeenAt <= SEEN_WINDOW_MS)) {
+                seenCount++;
+            } else {
+                lastSeenMode = "guide_ok";
+                lastSeenQR = "GUIDE_OK";
+                seenCount = 1;
+                ngAnyCount = 0;
+            }
+            lastSeenAt = now;
+            if (seenCount < 2) return;
+
+            isProcessing = true;
+            bumpScanGeneration();
             playBeep("ok");
             activeMaster = pendingMaster;
             pendingMaster = null;
@@ -1592,6 +1801,10 @@ function handleDecodedQR(rawData) {
                 }
             }, 1500);
         } else {
+            if (!recordMismatchStreak("guide_ng", candidates, now)) return;
+
+            isProcessing = true;
+            bumpScanGeneration();
             playBeep("ng");
             document.body.className = "ng";
             document.getElementById("status-display").style.fontSize = "3.5rem";
@@ -1611,9 +1824,20 @@ function handleDecodedQR(rawData) {
         return;
     }
 
-    // ▼ 通常照合モード（かんばんQRとの照合：完全一致 or 指定桁のみ一致） ▼
+    // ▼ 通常照合モード（QR①またはQR②のどちらかが一致すればOK） ▼
     if (!masterSetMode && activeMaster) {
         if (!currentSlot) {
+            if (lastSeenMode === "slot_wait" && (now - lastSeenAt <= SEEN_WINDOW_MS)) {
+                seenCount++;
+            } else {
+                lastSeenMode = "slot_wait";
+                lastSeenQR = "SLOT_WAIT";
+                seenCount = 1;
+                ngAnyCount = 0;
+            }
+            lastSeenAt = now;
+            if (seenCount < 2) return;
+
             isProcessing = true;
             bumpScanGeneration();
             playBeep("warn");
@@ -1627,13 +1851,35 @@ function handleDecodedQR(rawData) {
                     syncIdleStatusDisplay();
                 }
             }, 1000);
-        } else {
+            return;
+        }
+
+        const matchedAny = candidates.some(c => isKanbanMatch(activeMaster, c.range, c.exact));
+        if (matchedAny) {
+            if (lastSeenMode === "ok" && (now - lastSeenAt <= SEEN_WINDOW_MS)) {
+                seenCount++;
+            } else {
+                lastSeenMode = "ok";
+                lastSeenQR = "OK_MATCH";
+                seenCount = 1;
+                ngAnyCount = 0;
+            }
+            lastSeenAt = now;
+            if (seenCount < 2) return;
+
             isProcessing = true;
             bumpScanGeneration();
-            const ok = isKanbanMatch(activeMaster, scannedRange, scannedExact);
-            playBeep(ok ? "ok" : "ng");
-            updateStatus(ok);
-            saveLog(ok ? "OK" : "NG");
+            playBeep("ok");
+            updateStatus(true);
+            saveLog("OK");
+        } else {
+            if (!recordMismatchStreak("ng", candidates, now)) return;
+
+            isProcessing = true;
+            bumpScanGeneration();
+            playBeep("ng");
+            updateStatus(false);
+            saveLog("NG");
         }
     }
 }
@@ -1671,10 +1917,10 @@ function tick() {
 
             // 登録・編集モーダル表示中のみ固定400pxプレビューを描画（通常時は描画負荷ゼロ）
             if (ctx.isMgmtScanning) {
-                drawMiniPreview(miniCanvas);
+                drawMiniPreview(regScan2Active ? reg2MiniCanvas : miniCanvas);
             }
             if (ctx.isEditScanning) {
-                drawMiniPreview(editMiniCanvas);
+                drawMiniPreview(editScanMode === "kanban2" ? edit2MiniCanvas : editMiniCanvas);
             }
 
             if (ctx.shouldScan) {
@@ -1703,7 +1949,7 @@ function tick() {
                     if (img) {
                         const code = window.jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" });
                         lastDecodeMs = Math.round(performance.now() - t0);
-                        handleDecodedQR(code && code.data ? code.data : "");
+                        handleDecodedQRList(code && code.data ? [code.data] : []);
                     }
                 }
             }
@@ -1773,6 +2019,7 @@ function backToMgmtFromAdmin() {
 }
 
 function closeAllAdminModals() {
+    cancelReg2Scan();
     bumpScanGeneration();
     document.getElementById("admin-auth-modal").style.display = "none";
     document.getElementById("admin-modal").style.display = "none";
@@ -1871,8 +2118,52 @@ function cancelMasterChange() {
 }
 
 // ==========================================
-// 共通：指定桁エディタ描画・操作（1枚方式：新規登録 "reg" / 編集 "edit"）
+// 共通：指定桁エディタ描画・操作（reg / reg2 / edit / edit2 共通）
 // ==========================================
+
+function buildRangeEditorMarkup(prefix) {
+    return `
+        <div id="${prefix}-range-info" class="range-info"></div>
+        <div class="bound-controls">
+            <div class="bound-box">
+                <label for="${prefix}-start-input">開始桁（1文字目＝1）</label>
+                <div class="bound-stepper">
+                    <button type="button" class="bound-step-btn" onclick="adjustRangeBound('${prefix}', 'start', -1)">−</button>
+                    <input type="number" id="${prefix}-start-input" class="bound-input" min="1" inputmode="numeric" oninput="onRangeInputChange('${prefix}')">
+                    <button type="button" class="bound-step-btn" onclick="adjustRangeBound('${prefix}', 'start', 1)">＋</button>
+                </div>
+            </div>
+            <div class="bound-box">
+                <label for="${prefix}-end-input">終了桁</label>
+                <div class="bound-stepper">
+                    <button type="button" class="bound-step-btn" onclick="adjustRangeBound('${prefix}', 'end', -1)">−</button>
+                    <input type="number" id="${prefix}-end-input" class="bound-input" min="1" inputmode="numeric" oninput="onRangeInputChange('${prefix}')">
+                    <button type="button" class="bound-step-btn" onclick="adjustRangeBound('${prefix}', 'end', 1)">＋</button>
+                </div>
+            </div>
+        </div>
+        <div class="tap-mode-row">
+            <span>文字マスをタップして設定：</span>
+            <button type="button" id="${prefix}-tap-start-btn" class="tap-pill active" onclick="setRangeTapTarget('${prefix}', 'start')">開始桁</button>
+            <button type="button" id="${prefix}-tap-end-btn" class="tap-pill" onclick="setRangeTapTarget('${prefix}', 'end')">終了桁</button>
+        </div>
+        <div class="legend-row">
+            <span><i class="legend-dot" style="background:#bbf7d0; border:1px solid #16a34a;"></i>照合する桁</span>
+            <span><i class="legend-dot" style="background:#e2e8f0; border:1px solid #cbd5e1;"></i>無視する桁</span>
+            <span>（␣＝半角スペース）</span>
+        </div>
+        <div id="${prefix}-char-grid" class="char-grid"></div>
+        <div id="${prefix}-slice-preview" class="slice-preview-box"></div>
+        <div id="${prefix}-range-warn" class="range-warn-box"></div>
+    `;
+}
+
+function initRangeEditors() {
+    ["reg", "reg2", "edit", "edit2"].forEach(prefix => {
+        const el = document.getElementById(`${prefix}-range-area`);
+        if (el) el.innerHTML = buildRangeEditorMarkup(prefix);
+    });
+}
 
 function getRangeCtx(prefix) {
     if (prefix === "reg") {
@@ -1883,6 +2174,26 @@ function getRangeCtx(prefix) {
             tapTarget: regTapTarget,
             setRange: (s, e) => { regStart = s; regEnd = e; },
             setTapTarget: (t) => { regTapTarget = t; }
+        };
+    }
+    if (prefix === "reg2") {
+        return {
+            code: tempKanbanCode2,
+            start: reg2Start,
+            end: reg2End,
+            tapTarget: reg2TapTarget,
+            setRange: (s, e) => { reg2Start = s; reg2End = e; },
+            setTapTarget: (t) => { reg2TapTarget = t; }
+        };
+    }
+    if (prefix === "edit2") {
+        return {
+            code: editKanbanCode2,
+            start: edit2Start,
+            end: edit2End,
+            tapTarget: edit2TapTarget,
+            setRange: (s, e) => { edit2Start = s; edit2End = e; },
+            setTapTarget: (t) => { edit2TapTarget = t; }
         };
     }
     return {
@@ -1922,7 +2233,7 @@ function updateRangeView(prefix, syncInputs) {
 
     if (len === 0) {
         infoEl.className = "range-info warn";
-        infoEl.innerText = "かんばんQRデータがありません。「かんばんを読直」から読み込んでください。";
+        infoEl.innerText = "かんばんQRデータがありません。スキャンして読み込んでください。";
         gridEl.innerHTML = "";
         previewEl.innerHTML = "照合する文字列：なし";
         warnEl.style.display = "none";
@@ -2030,7 +2341,7 @@ function onTapCharCell(prefix, pos) {
 }
 
 // ==========================================
-// 自動ステップ方式のマスター登録（完全一致・指定桁一致ともに3ステップ）
+// 自動ステップ方式のマスター登録（＋任意の2個目QR登録）
 // ==========================================
 
 function setRegMatchMode(mode) {
@@ -2046,9 +2357,136 @@ function updateRegModeButtonsAndBadges() {
 
     const kDone = Boolean(tempKanbanCode);
     const gDone = Boolean(tempGuideCode);
-    document.getElementById("reg-status-row").innerHTML =
+    const k2Done = Boolean(tempKanbanCode2);
+    let html =
         `<span class="${kDone ? 'badge-done' : 'badge-wait'}">① かんばん：${kDone ? '読込済' : '未読込'}</span>` +
         `<span class="${gDone ? 'badge-done' : 'badge-wait'}">② 照合ガイド：${gDone ? '読込済' : '未読込'}</span>`;
+    if (k2Done) {
+        html += `<span class="badge-done">＋ QR②：読込済</span>`;
+    }
+    document.getElementById("reg-status-row").innerHTML = html;
+}
+
+function updateReg2UI(syncInputs) {
+    const card = document.getElementById("reg-qr2-card");
+    const meta = document.getElementById("reg-qr2-meta");
+    const modeRow = document.getElementById("reg-qr2-mode-row");
+    const actions = document.getElementById("reg-qr2-actions");
+    const rangeArea = document.getElementById("reg2-range-area");
+    if (!card) return;
+
+    const hasK2 = Boolean(tempKanbanCode2);
+    card.classList.toggle("is-set", hasK2);
+    document.getElementById("reg2-mode-exact").classList.toggle("active", regMatchMode2 === "exact");
+    document.getElementById("reg2-mode-range").classList.toggle("active", regMatchMode2 === "range");
+
+    if (!hasK2) {
+        meta.innerHTML = "2個のQRのうちどちらか一方でもOKにしたい場合のみ登録してください。";
+        modeRow.style.display = "none";
+        rangeArea.style.display = "none";
+        actions.innerHTML = `<button type="button" class="sub-qr-btn" onclick="startReg2Scan()">＋ 2個目のかんばんQRを読み込む</button>`;
+    } else {
+        meta.innerHTML = `状態：✔ 登録済（${tempKanbanCode2.length}文字 ／ ${escapeHtml(getSingleMatchModeLabel(regMatchMode2, reg2Start, reg2End))}）`;
+        modeRow.style.display = "grid";
+        actions.innerHTML =
+            `<button type="button" class="sub-qr-btn" onclick="startReg2Scan()">📷 2個目を読直</button>` +
+            `<button type="button" class="sub-qr-btn sub-qr-btn-del" onclick="removeReg2Kanban()">削除</button>`;
+        if (regMatchMode2 === "range") {
+            rangeArea.style.display = "block";
+            updateRangeView("reg2", syncInputs);
+        } else {
+            rangeArea.style.display = "none";
+        }
+    }
+    updateRegModeButtonsAndBadges();
+}
+
+function setReg2MatchMode(mode) {
+    const next = (mode === "range") ? "range" : "exact";
+    if (regMatchMode2 === next) return;
+    regMatchMode2 = next;
+    if (tempKanbanRaw2) {
+        tempKanbanCode2 = (regMatchMode2 === "range") ? tempKanbanRaw2 : sanitizeText(tempKanbanRaw2);
+    }
+    if (regMatchMode2 === "range" && tempKanbanCode2) {
+        reg2Start = 1;
+        reg2End = tempKanbanCode2.length;
+        reg2TapTarget = "start";
+    }
+    updateReg2UI(true);
+}
+
+function startReg2Scan() {
+    if (regStep !== 3) return;
+    regScan2Active = true;
+    regScan2Cooldown = false;
+    bumpScanGeneration();
+    const banner = document.getElementById("reg-qr2-scan-banner");
+    banner.className = "step-banner step-1";
+    banner.innerText = "2個目のかんばんQRをかざしてください";
+    document.getElementById("reg-qr2-scan-area").style.display = "block";
+}
+
+function cancelReg2Scan() {
+    regScan2Active = false;
+    regScan2Cooldown = false;
+    bumpScanGeneration();
+    const area = document.getElementById("reg-qr2-scan-area");
+    if (area) area.style.display = "none";
+}
+
+function removeReg2Kanban() {
+    cancelReg2Scan();
+    tempKanbanCode2 = "";
+    tempKanbanRaw2 = "";
+    reg2Start = 1;
+    reg2End = 1;
+    reg2TapTarget = "start";
+    updateReg2UI(true);
+}
+
+function handleReg2Scan(rawRangeQr, exactQr) {
+    const banner = document.getElementById("reg-qr2-scan-banner");
+
+    if (exactQr === sanitizeText(tempKanbanCode)) {
+        playBeep("ng");
+        banner.className = "step-banner step-err";
+        banner.innerText = "⚠️ 1個目のかんばんと同じQRです！別のQRをかざしてください";
+        regScan2Cooldown = true;
+        setTimeout(() => {
+            if (regScan2Active) {
+                banner.className = "step-banner step-1";
+                banner.innerText = "2個目のかんばんQRをかざしてください";
+            }
+            regScan2Cooldown = false;
+        }, 1400);
+        return;
+    }
+
+    if (tempGuideCode && exactQr === sanitizeText(tempGuideCode)) {
+        playBeep("ng");
+        banner.className = "step-banner step-err";
+        banner.innerText = "⚠️ 照合ガイドと同じQRです！2個目のかんばんをかざしてください";
+        regScan2Cooldown = true;
+        setTimeout(() => {
+            if (regScan2Active) {
+                banner.className = "step-banner step-1";
+                banner.innerText = "2個目のかんばんQRをかざしてください";
+            }
+            regScan2Cooldown = false;
+        }, 1400);
+        return;
+    }
+
+    tempKanbanRaw2 = rawRangeQr;
+    tempKanbanCode2 = (regMatchMode2 === "range") ? rawRangeQr : exactQr;
+    reg2Start = 1;
+    reg2End = tempKanbanCode2.length;
+    reg2TapTarget = "start";
+    playBeep("ok");
+    cancelReg2Scan();
+    updateReg2UI(true);
+    alert(`2個目のかんばんQRを読み込みました（${tempKanbanCode2.length}文字）。`);
 }
 
 function handleAutoRegisterScan(rawRangeQr, exactQr) {
@@ -2085,6 +2523,9 @@ function handleAutoRegisterScan(rawRangeQr, exactQr) {
 
         tempGuideCode = exactQr;
         regStep = 3;
+        regMatchMode2 = regMatchMode;
+        tempKanbanCode2 = "";
+        tempKanbanRaw2 = "";
         playBeep("ok");
         updateRegModeButtonsAndBadges();
 
@@ -2094,7 +2535,7 @@ function handleAutoRegisterScan(rawRangeQr, exactQr) {
 
         if (regMatchMode === "range") {
             banner.className = "step-banner step-3";
-            banner.innerText = "③ 照合する桁（開始〜終了）を選んで品番を入力してください";
+            banner.innerText = "③ 照合する桁を選んで品番を入力（2QR品は下で2個目を追加）";
 
             regStart = 1;
             regEnd = tempKanbanCode.length;
@@ -2105,17 +2546,19 @@ function handleAutoRegisterScan(rawRangeQr, exactQr) {
             updateRangeView("reg", true);
         } else {
             banner.className = "step-banner step-3";
-            banner.innerText = "③ 品番 / 製品名を入力して登録してください";
+            banner.innerText = "③ 品番 / 製品名を入力して登録（2QR品は下で2個目を追加）";
 
             document.getElementById("reg-range-area").style.display = "none";
             document.getElementById("reg-exact-info").style.display = "block";
-            document.getElementById("reg-exact-info").innerText = `照合方式：完全一致（全${tempKanbanCode.length}文字）`;
-            document.getElementById("reg-product-name").focus();
+            document.getElementById("reg-exact-info").innerText = `かんばんQR①：完全一致（全${tempKanbanCode.length}文字）`;
         }
+        updateReg2UI(true);
     }
 }
 
 function confirmRegisterMaster() {
+    cancelReg2Scan();
+
     const nameInput = document.getElementById("reg-product-name");
     const name = sanitizeText(nameInput.value);
     if (!name) {
@@ -2133,11 +2576,27 @@ function confirmRegisterMaster() {
         const pStart = Number(sRaw);
         const pEnd = Number(eRaw);
         if (sRaw === "" || eRaw === "" || !Number.isInteger(pStart) || !Number.isInteger(pEnd) || pStart < 1 || pEnd < pStart || pEnd > tempKanbanCode.length) {
-            alert(`開始桁・終了桁は 1〜${tempKanbanCode.length} の整数（開始 ≦ 終了）で指定してください。`);
+            alert(`かんばんQR①の開始桁・終了桁は 1〜${tempKanbanCode.length} の整数（開始 ≦ 終了）で指定してください。`);
             return;
         }
         finalStart = pStart;
         finalEnd = pEnd;
+    }
+
+    let finalStart2 = 1;
+    let finalEnd2 = tempKanbanCode2.length;
+
+    if (tempKanbanCode2 && regMatchMode2 === "range") {
+        const s2Raw = document.getElementById("reg2-start-input").value.trim();
+        const e2Raw = document.getElementById("reg2-end-input").value.trim();
+        const pStart2 = Number(s2Raw);
+        const pEnd2 = Number(e2Raw);
+        if (s2Raw === "" || e2Raw === "" || !Number.isInteger(pStart2) || !Number.isInteger(pEnd2) || pStart2 < 1 || pEnd2 < pStart2 || pEnd2 > tempKanbanCode2.length) {
+            alert(`かんばんQR②の開始桁・終了桁は 1〜${tempKanbanCode2.length} の整数（開始 ≦ 終了）で指定してください。`);
+            return;
+        }
+        finalStart2 = pStart2;
+        finalEnd2 = pEnd2;
     }
 
     const record = normalizeMasterRecord({
@@ -2146,12 +2605,16 @@ function confirmRegisterMaster() {
         guideCode: tempGuideCode,
         matchMode: regMatchMode,
         matchStart: finalStart,
-        matchEnd: finalEnd
+        matchEnd: finalEnd,
+        kanbanCode2: tempKanbanCode2,
+        matchMode2: regMatchMode2,
+        matchStart2: finalStart2,
+        matchEnd2: finalEnd2
     });
 
     masters.push(record);
     saveMasters();
-    alert(`「${record.name}」を登録しました（${getMasterMatchModeLabel(record)}）。`);
+    alert(`「${record.name}」を登録しました（${getMasterMatchModeSummary(record)}）。`);
     resetRegisterStep();
 }
 
@@ -2163,6 +2626,15 @@ function resetRegisterStep() {
     regEnd = 1;
     regTapTarget = "start";
     regCooldown = false;
+
+    regMatchMode2 = regMatchMode;
+    tempKanbanCode2 = "";
+    tempKanbanRaw2 = "";
+    reg2Start = 1;
+    reg2End = 1;
+    reg2TapTarget = "start";
+    regScan2Active = false;
+    regScan2Cooldown = false;
     bumpScanGeneration();
 
     const banner = document.getElementById("reg-step-banner");
@@ -2174,12 +2646,13 @@ function resetRegisterStep() {
     document.getElementById("reg-camera-area").style.display = "block";
     document.getElementById("reg-range-area").style.display = "none";
     document.getElementById("reg-exact-info").style.display = "none";
+    document.getElementById("reg-qr2-scan-area").style.display = "none";
     document.getElementById("reg-name-area").style.display = "none";
     document.getElementById("reg-product-name").value = "";
 }
 
 // ==========================================
-// 登録済みマスター編集モーダル
+// 登録済みマスター編集モーダル（QR①・照合ガイド・任意QR②）
 // ==========================================
 
 function openEditMasterModal(i) {
@@ -2196,12 +2669,22 @@ function openEditMasterModal(i) {
     editStart = (m.matchMode === "range") ? m.matchStart : 1;
     editEnd = (m.matchMode === "range") ? m.matchEnd : m.kanbanCode.length;
     editTapTarget = "start";
+
+    editKanbanCode2 = m.kanbanCode2 || "";
+    editOriginalMode2 = editKanbanCode2 ? m.matchMode2 : "none";
+    editRescannedKanban2 = false;
+    editMatchMode2 = m.matchMode2 || "exact";
+    edit2Start = (editKanbanCode2 && editMatchMode2 === "range") ? m.matchStart2 : 1;
+    edit2End = (editKanbanCode2 && editMatchMode2 === "range") ? m.matchEnd2 : editKanbanCode2.length;
+    edit2TapTarget = "start";
+
     editScanMode = "";
     editScanCooldown = false;
     bumpScanGeneration();
 
     document.getElementById("edit-product-name").value = m.name;
     document.getElementById("edit-scan-area").style.display = "none";
+    document.getElementById("edit-qr2-scan-area").style.display = "none";
     refreshEditModalUI(true);
     document.getElementById("master-edit-modal").style.display = "flex";
 }
@@ -2225,16 +2708,28 @@ function setEditMatchMode(mode) {
     refreshEditModalUI(true);
 }
 
+function setEdit2MatchMode(mode) {
+    const next = (mode === "range") ? "range" : "exact";
+    if (editMatchMode2 === next) return;
+    editMatchMode2 = next;
+    if (editMatchMode2 === "range") {
+        edit2Start = 1;
+        edit2End = editKanbanCode2.length;
+        edit2TapTarget = "start";
+    }
+    refreshEditModalUI(true);
+}
+
 function refreshEditModalUI(syncInputs) {
     document.getElementById("edit-mode-exact").classList.toggle("active", editMatchMode === "exact");
     document.getElementById("edit-mode-range").classList.toggle("active", editMatchMode === "range");
 
     const metaLines = [
-        `かんばんQR：${editKanbanCode.length}文字`,
+        `かんばんQR①：${editKanbanCode.length}文字`,
         editGuideCode ? `照合ガイドQR：✔ 登録済` : `照合ガイドQR：⚠️ 未登録（読直してください）`
     ];
     if (editOriginalMode === "exact" && editMatchMode === "range" && !editRescannedKanban) {
-        metaLines.push("※完全一致から切替時は、先頭・末尾の空白も正確に合わせるため「かんばんを読直」推奨");
+        metaLines.push("※完全一致から切替時は、先頭・末尾の空白も正確に合わせるため「QR①を読直」推奨");
     }
     document.getElementById("edit-qr-meta").innerHTML = metaLines.map(t => escapeHtml(t)).join("<br>");
 
@@ -2245,32 +2740,107 @@ function refreshEditModalUI(syncInputs) {
     } else {
         rangeArea.style.display = "none";
     }
+
+    // QR②カード更新
+    const card2 = document.getElementById("edit-qr2-card");
+    const meta2 = document.getElementById("edit-qr2-meta");
+    const modeRow2 = document.getElementById("edit-qr2-mode-row");
+    const actions2 = document.getElementById("edit-qr2-actions");
+    const rangeArea2 = document.getElementById("edit2-range-area");
+
+    const hasK2 = Boolean(editKanbanCode2);
+    card2.classList.toggle("is-set", hasK2);
+    document.getElementById("edit2-mode-exact").classList.toggle("active", editMatchMode2 === "exact");
+    document.getElementById("edit2-mode-range").classList.toggle("active", editMatchMode2 === "range");
+
+    if (!hasK2) {
+        meta2.innerHTML = "未登録（QRが2個ある製品で、どちらか一致すればOKにしたい場合に追加）";
+        modeRow2.style.display = "none";
+        rangeArea2.style.display = "none";
+        actions2.innerHTML = `<button type="button" class="sub-qr-btn" onclick="startEditScan('kanban2')">📷 2個目を追加スキャン</button>`;
+    } else {
+        const m2Lines = [`登録済：${editKanbanCode2.length}文字（${getSingleMatchModeLabel(editMatchMode2, edit2Start, edit2End)}）`];
+        if (editOriginalMode2 === "exact" && editMatchMode2 === "range" && !editRescannedKanban2) {
+            m2Lines.push("※完全一致から切替時は、先頭・末尾の空白も正確に合わせるため「2個目を読直」推奨");
+        }
+        meta2.innerHTML = m2Lines.map(t => escapeHtml(t)).join("<br>");
+        modeRow2.style.display = "grid";
+        actions2.innerHTML =
+            `<button type="button" class="sub-qr-btn" onclick="startEditScan('kanban2')">📷 2個目を読直</button>` +
+            `<button type="button" class="sub-qr-btn sub-qr-btn-del" onclick="removeEditKanban2()">🗑 削除</button>`;
+        if (editMatchMode2 === "range") {
+            rangeArea2.style.display = "block";
+            updateRangeView("edit2", syncInputs);
+        } else {
+            rangeArea2.style.display = "none";
+        }
+    }
+}
+
+function removeEditKanban2() {
+    if (!confirm("2個目のかんばんQRを削除しますか？\n（「変更を保存する」を押すと確定します）")) return;
+    cancelEditScan();
+    editKanbanCode2 = "";
+    editOriginalMode2 = "none";
+    editRescannedKanban2 = false;
+    editMatchMode2 = "exact";
+    edit2Start = 1;
+    edit2End = 1;
+    edit2TapTarget = "start";
+    refreshEditModalUI(true);
 }
 
 function startEditScan(mode) {
     editScanMode = mode;
     editScanCooldown = false;
     bumpScanGeneration();
-    const banner = document.getElementById("edit-scan-banner");
-    banner.className = "step-banner step-1";
-    banner.innerText = (mode === "kanban")
-        ? "新しいかんばんのQRをかざしてください"
-        : "照合ガイドのQRをかざしてください";
-    document.getElementById("edit-scan-area").style.display = "block";
+    document.getElementById("edit-scan-area").style.display = "none";
+    document.getElementById("edit-qr2-scan-area").style.display = "none";
+
+    if (mode === "kanban2") {
+        const banner2 = document.getElementById("edit-qr2-scan-banner");
+        banner2.className = "step-banner step-1";
+        banner2.innerText = "2個目のかんばんQRをかざしてください";
+        document.getElementById("edit-qr2-scan-area").style.display = "block";
+    } else {
+        const banner = document.getElementById("edit-scan-banner");
+        banner.className = "step-banner step-1";
+        banner.innerText = (mode === "kanban")
+            ? "新しいかんばんQR①をかざしてください"
+            : "照合ガイドのQRをかざしてください";
+        document.getElementById("edit-scan-area").style.display = "block";
+    }
 }
 
 function cancelEditScan() {
     editScanMode = "";
     editScanCooldown = false;
     bumpScanGeneration();
-    const area = document.getElementById("edit-scan-area");
-    if (area) area.style.display = "none";
+    const area1 = document.getElementById("edit-scan-area");
+    if (area1) area1.style.display = "none";
+    const area2 = document.getElementById("edit-qr2-scan-area");
+    if (area2) area2.style.display = "none";
 }
 
 function handleEditScan(rawRangeQr, exactQr) {
     const banner = document.getElementById("edit-scan-banner");
+    const banner2 = document.getElementById("edit-qr2-scan-banner");
 
     if (editScanMode === "kanban") {
+        if (editKanbanCode2 && exactQr === sanitizeText(editKanbanCode2)) {
+            playBeep("ng");
+            banner.className = "step-banner step-err";
+            banner.innerText = "⚠️ QR②と同じQRです！別のQRをかざしてください";
+            editScanCooldown = true;
+            setTimeout(() => {
+                if (editScanMode === "kanban") {
+                    banner.className = "step-banner step-1";
+                    banner.innerText = "新しいかんばんQR①をかざしてください";
+                }
+                editScanCooldown = false;
+            }, 1400);
+            return;
+        }
         editKanbanCode = (editMatchMode === "range") ? rawRangeQr : exactQr;
         editRescannedKanban = true;
         editStart = 1;
@@ -2279,10 +2849,49 @@ function handleEditScan(rawRangeQr, exactQr) {
         playBeep("ok");
         cancelEditScan();
         refreshEditModalUI(true);
-        alert(`かんばんQRを更新しました（${editKanbanCode.length}文字）。`);
+        alert(`かんばんQR①を更新しました（${editKanbanCode.length}文字）。`);
+
+    } else if (editScanMode === "kanban2") {
+        if (exactQr === sanitizeText(editKanbanCode)) {
+            playBeep("ng");
+            banner2.className = "step-banner step-err";
+            banner2.innerText = "⚠️ QR①と同じQRです！別のQRをかざしてください";
+            editScanCooldown = true;
+            setTimeout(() => {
+                if (editScanMode === "kanban2") {
+                    banner2.className = "step-banner step-1";
+                    banner2.innerText = "2個目のかんばんQRをかざしてください";
+                }
+                editScanCooldown = false;
+            }, 1400);
+            return;
+        }
+        if (editGuideCode && exactQr === sanitizeText(editGuideCode)) {
+            playBeep("ng");
+            banner2.className = "step-banner step-err";
+            banner2.innerText = "⚠️ 照合ガイドと同じQRです！2個目のかんばんをかざしてください";
+            editScanCooldown = true;
+            setTimeout(() => {
+                if (editScanMode === "kanban2") {
+                    banner2.className = "step-banner step-1";
+                    banner2.innerText = "2個目のかんばんQRをかざしてください";
+                }
+                editScanCooldown = false;
+            }, 1400);
+            return;
+        }
+        editKanbanCode2 = (editMatchMode2 === "range") ? rawRangeQr : exactQr;
+        editRescannedKanban2 = true;
+        edit2Start = 1;
+        edit2End = editKanbanCode2.length;
+        edit2TapTarget = "start";
+        playBeep("ok");
+        cancelEditScan();
+        refreshEditModalUI(true);
+        alert(`かんばんQR②を更新しました（${editKanbanCode2.length}文字）。保存ボタンを押すと反映されます。`);
 
     } else if (editScanMode === "guide") {
-        if (exactQr === sanitizeText(editKanbanCode)) {
+        if (exactQr === sanitizeText(editKanbanCode) || (editKanbanCode2 && exactQr === sanitizeText(editKanbanCode2))) {
             playBeep("ng");
             banner.className = "step-banner step-err";
             banner.innerText = "⚠️ かんばんと同じQRです！照合ガイドをかざしてください";
@@ -2321,7 +2930,7 @@ function saveEditedMaster() {
 
     if (editMatchMode === "range") {
         if (editKanbanCode.length === 0) {
-            alert("かんばんQRデータがありません。「かんばんを読直」から読み込んでください。");
+            alert("かんばんQR①データがありません。「QR①を読直」から読み込んでください。");
             return;
         }
         const sRaw = document.getElementById("edit-start-input").value.trim();
@@ -2329,11 +2938,27 @@ function saveEditedMaster() {
         const pStart = Number(sRaw);
         const pEnd = Number(eRaw);
         if (sRaw === "" || eRaw === "" || !Number.isInteger(pStart) || !Number.isInteger(pEnd) || pStart < 1 || pEnd < pStart || pEnd > editKanbanCode.length) {
-            alert(`開始桁・終了桁は 1〜${editKanbanCode.length} の整数（開始 ≦ 終了）で指定してください。`);
+            alert(`かんばんQR①の開始桁・終了桁は 1〜${editKanbanCode.length} の整数（開始 ≦ 終了）で指定してください。`);
             return;
         }
         finalStart = pStart;
         finalEnd = pEnd;
+    }
+
+    let finalStart2 = 1;
+    let finalEnd2 = editKanbanCode2.length;
+
+    if (editKanbanCode2 && editMatchMode2 === "range") {
+        const s2Raw = document.getElementById("edit2-start-input").value.trim();
+        const e2Raw = document.getElementById("edit2-end-input").value.trim();
+        const pStart2 = Number(s2Raw);
+        const pEnd2 = Number(e2Raw);
+        if (s2Raw === "" || e2Raw === "" || !Number.isInteger(pStart2) || !Number.isInteger(pEnd2) || pStart2 < 1 || pEnd2 < pStart2 || pEnd2 > editKanbanCode2.length) {
+            alert(`かんばんQR②の開始桁・終了桁は 1〜${editKanbanCode2.length} の整数（開始 ≦ 終了）で指定してください。`);
+            return;
+        }
+        finalStart2 = pStart2;
+        finalEnd2 = pEnd2;
     }
 
     const prevRef = masters[editIndex];
@@ -2343,7 +2968,11 @@ function saveEditedMaster() {
         guideCode: editGuideCode,
         matchMode: editMatchMode,
         matchStart: finalStart,
-        matchEnd: finalEnd
+        matchEnd: finalEnd,
+        kanbanCode2: editKanbanCode2,
+        matchMode2: editMatchMode2,
+        matchStart2: finalStart2,
+        matchEnd2: finalEnd2
     });
 
     masters[editIndex] = updated;
@@ -2354,7 +2983,7 @@ function saveEditedMaster() {
     }
     saveMasters();
     closeEditMasterModal();
-    alert(`「${updated.name}」を更新しました（${getMasterMatchModeLabel(updated)}）。`);
+    alert(`「${updated.name}」を更新しました（${getMasterMatchModeSummary(updated)}）。`);
 }
 
 // ==========================================
@@ -2776,19 +3405,42 @@ function saveMasters() {
 
 function renderEditList() {
     document.getElementById("edit-list").innerHTML = masters.map((m, i) => {
-        const modeCls = (m.matchMode === "range") ? "badge-range" : "badge-exact";
-        const snippet = (m.matchMode === "range" && m.kanbanCode.length >= m.matchEnd && m.matchStart >= 1)
+        const has2 = Boolean(m.kanbanCode2);
+        const modeCls1 = (m.matchMode === "range") ? "badge-range" : "badge-exact";
+        const modeLabel1 = has2 ? `QR① ${getSingleMatchModeLabel(m.matchMode, m.matchStart, m.matchEnd)}` : getMasterMatchModeLabel(m);
+        const snippet1 = (m.matchMode === "range" && m.kanbanCode.length >= m.matchEnd && m.matchStart >= 1)
             ? formatVisibleSlice(m.kanbanCode.slice(m.matchStart - 1, m.matchEnd))
             : "";
+
+        let qr2Html = "";
+        let snippet2Html = "";
+        if (has2) {
+            const modeCls2 = (m.matchMode2 === "range") ? "badge-range" : "badge-exact";
+            const modeLabel2 = `QR② ${getSingleMatchModeLabel(m.matchMode2, m.matchStart2, m.matchEnd2)}`;
+            qr2Html =
+                `<span class="master-mode-badge ${modeCls2}">${escapeHtml(modeLabel2)}</span>` +
+                `<span class="master-mode-badge badge-or">OR照合（2個）</span>`;
+            if (m.matchMode2 === "range" && m.kanbanCode2.length >= m.matchEnd2 && m.matchStart2 >= 1) {
+                const sn2 = formatVisibleSlice(m.kanbanCode2.slice(m.matchStart2 - 1, m.matchEnd2));
+                snippet2Html = `<div class="master-snippet">照合値②：${escapeHtml(sn2)}</div>`;
+            }
+        }
+
+        const snippet1Html = snippet1
+            ? `<div class="master-snippet">${has2 ? '照合値①：' : '照合値：'}${escapeHtml(snippet1)}</div>`
+            : "";
+
         return `
         <div style="border-bottom:2px solid #ddd; padding:12px 6px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <div style="min-width:0; flex:1;">
                 <b style="font-size:1.25rem; word-break:break-all;">${escapeHtml(m.name)}</b><br>
-                <span class="master-mode-badge ${modeCls}">${escapeHtml(getMasterMatchModeLabel(m))}</span>
+                <span class="master-mode-badge ${modeCls1}">${escapeHtml(modeLabel1)}</span>
+                ${qr2Html}
                 <span style="font-size:0.82rem; color:${m.guideCode ? '#28a745' : '#dc3545'}; font-weight:bold;">
                     ${m.guideCode ? '✔ 照合ガイド済' : '⚠️ 照合ガイド未登録'}
                 </span>
-                ${snippet ? `<div class="master-snippet">照合値：${escapeHtml(snippet)}</div>` : ""}
+                ${snippet1Html}
+                ${snippet2Html}
             </div>
             <div style="display:flex; gap:6px; flex-shrink:0;">
                 <button type="button" onclick="openEditMasterModal(${i})" style="color:#007bff; background:#fff; border:2px solid #007bff; padding:8px 12px; border-radius:8px; font-weight:bold; cursor:pointer;">✏️ 編集</button>
@@ -2831,6 +3483,7 @@ function toggleModal(id) {
     bumpScanGeneration();
     m.style.display = willOpen ? "flex" : "none";
     if (id === "mgmt-modal" && !willOpen) {
+        cancelReg2Scan();
         document.getElementById("admin-auth-modal").style.display = "none";
         document.getElementById("admin-modal").style.display = "none";
     }
@@ -3115,6 +3768,7 @@ function sendNotification(messageText) {
 }
 
 // ページ読み込み時の初期化
+initRangeEditors();
 loadSlotState();
 renderEditList(); 
 renderRecentLogs();
