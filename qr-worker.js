@@ -1,10 +1,14 @@
 // qr-worker.js
 // シングルスレッド ZXing (WASM) メイン + jsQR フォールバック
+// 複数QR同時検出対応（texts 配列 + 互換用 text を返却）
 // すべてローカル ./vendor/ から読み込み（GitHub Pages / オフライン対応）
 
 const ZXING_JS_URL = new URL("./vendor/zxing-reader.js", self.location.href).href;
 const ZXING_WASM_URL = new URL("./vendor/zxing_reader.wasm", self.location.href).href;
 const JSQR_URL = new URL("./vendor/jsQR.js", self.location.href).href;
+
+// 1フレームで検出するQRの最大数（2QRかんばん＋周囲の別QR映り込み余裕分）
+const MAX_SYMBOLS = 4;
 
 let activeEngine = "init"; // "zxing" | "jsqr" | "none"
 let engineError = "";
@@ -28,7 +32,7 @@ const ZXING_PRIMARY_OPTS = {
     tryInvert: false,
     binarizer: "LocalAverage",
     textMode: "Plain",
-    maxNumberOfSymbols: 1
+    maxNumberOfSymbols: MAX_SYMBOLS
 };
 
 const ZXING_GLARE_OPTS = {
@@ -39,7 +43,7 @@ const ZXING_GLARE_OPTS = {
     tryInvert: false,
     binarizer: "GlobalHistogram",
     textMode: "Plain",
-    maxNumberOfSymbols: 1
+    maxNumberOfSymbols: MAX_SYMBOLS
 };
 
 const ZXING_INVERT_OPTS = {
@@ -50,13 +54,13 @@ const ZXING_INVERT_OPTS = {
     tryInvert: true,
     binarizer: "LocalAverage",
     textMode: "Plain",
-    maxNumberOfSymbols: 1
+    maxNumberOfSymbols: MAX_SYMBOLS
 };
 
 const ZXING_MINIMAL_OPTS = {
     formats: ["QRCode"],
     tryHarder: true,
-    maxNumberOfSymbols: 1
+    maxNumberOfSymbols: MAX_SYMBOLS
 };
 
 function makeImageData(clamped, width, height) {
@@ -80,15 +84,20 @@ function loadJsQR() {
     return false;
 }
 
-function extractFirstText(results) {
-    if (!Array.isArray(results)) return "";
+function extractAllTexts(results) {
+    if (!Array.isArray(results)) return [];
+    const seen = new Set();
+    const texts = [];
     for (let i = 0; i < results.length; i++) {
         const r = results[i];
         if (r && r.isValid !== false && typeof r.text === "string" && r.text.length > 0) {
-            return r.text;
+            if (!seen.has(r.text)) {
+                seen.add(r.text);
+                texts.push(r.text);
+            }
         }
     }
-    return "";
+    return texts;
 }
 
 async function initEngines() {
@@ -212,29 +221,29 @@ async function scanWithZXing(rgba, width, height) {
     const fullImg = makeImageData(rgba, width, height);
     const primaryOpts = zxingUseMinimalOpts ? ZXING_MINIMAL_OPTS : ZXING_PRIMARY_OPTS;
 
-    // Pass 1：等倍フルクロップ（LocalAverage）
-    let text = extractFirstText(await zxingReadFn(fullImg, primaryOpts));
-    if (text) {
+    // Pass 1：等倍フルクロップ（LocalAverage / 最大MAX_SYMBOLS個）
+    let texts = extractAllTexts(await zxingReadFn(fullImg, primaryOpts));
+    if (texts.length > 0) {
         missCount = 0;
-        return text;
+        return texts;
     }
 
     // Pass 2（未検出時のみ）：テカり・小QRピンボケ・白黒反転を交互に補強
     missCount++;
     const step = missCount % 3;
     if (step === 1 && !zxingUseMinimalOpts) {
-        text = extractFirstText(await zxingReadFn(fullImg, ZXING_GLARE_OPTS));
+        texts = extractAllTexts(await zxingReadFn(fullImg, ZXING_GLARE_OPTS));
     } else if (step === 2) {
         const sharpImg = prepareSharpenedCenterCrop(rgba, width, height);
-        text = extractFirstText(await zxingReadFn(sharpImg, primaryOpts));
+        texts = extractAllTexts(await zxingReadFn(sharpImg, primaryOpts));
     } else if (!zxingUseMinimalOpts) {
-        text = extractFirstText(await zxingReadFn(fullImg, ZXING_INVERT_OPTS));
+        texts = extractAllTexts(await zxingReadFn(fullImg, ZXING_INVERT_OPTS));
     }
 
-    if (text) {
+    if (texts.length > 0) {
         missCount = 0;
     }
-    return text;
+    return texts;
 }
 
 function scanWithJsQR(rgba, width, height) {
@@ -242,7 +251,7 @@ function scanWithJsQR(rgba, width, height) {
     let code = self.jsQR(rgba, width, height, { inversionAttempts: invertMode });
     if (code && code.data) {
         missCount = 0;
-        return code.data;
+        return [code.data];
     }
 
     missCount++;
@@ -251,10 +260,10 @@ function scanWithJsQR(rgba, width, height) {
         code = self.jsQR(sharpImg.data, sharpImg.width, sharpImg.height, { inversionAttempts: "dontInvert" });
         if (code && code.data) {
             missCount = 0;
-            return code.data;
+            return [code.data];
         }
     }
-    return "";
+    return [];
 }
 
 self.onmessage = async (e) => {
@@ -271,13 +280,21 @@ self.onmessage = async (e) => {
     await initPromise;
 
     if (isScanning) {
-        self.postMessage({ type: "result", gen: msg.gen, found: false, text: "", engine: activeEngine, skipped: true });
+        self.postMessage({
+            type: "result",
+            gen: msg.gen,
+            found: false,
+            text: "",
+            texts: [],
+            engine: activeEngine,
+            skipped: true
+        });
         return;
     }
 
     isScanning = true;
     const t0 = performance.now();
-    let text = "";
+    let texts = [];
 
     try {
         const rgba = new Uint8ClampedArray(msg.buffer);
@@ -286,7 +303,7 @@ self.onmessage = async (e) => {
 
         if (activeEngine === "zxing" && zxingReadFn) {
             try {
-                text = await scanWithZXing(rgba, width, height);
+                texts = await scanWithZXing(rgba, width, height);
             } catch (zxErr) {
                 // 実行時にZXingが致命エラーを起こしたらjsQR予備へフォールバック
                 engineError = "ZXing実行エラー: " + (zxErr && zxErr.message ? zxErr.message : String(zxErr));
@@ -294,11 +311,11 @@ self.onmessage = async (e) => {
                 activeEngine = loadJsQR() ? "jsqr" : "none";
                 self.postMessage({ type: "engine", engine: activeEngine, error: engineError });
                 if (activeEngine === "jsqr") {
-                    text = scanWithJsQR(rgba, width, height);
+                    texts = scanWithJsQR(rgba, width, height);
                 }
             }
         } else if (activeEngine === "jsqr" && jsQRReady) {
-            text = scanWithJsQR(rgba, width, height);
+            texts = scanWithJsQR(rgba, width, height);
         }
     } catch (err) {
         console.error("qr-worker scan error:", err);
@@ -308,8 +325,9 @@ self.onmessage = async (e) => {
         self.postMessage({
             type: "result",
             gen: msg.gen,
-            found: Boolean(text),
-            text: text || "",
+            found: texts.length > 0,
+            text: texts[0] || "",
+            texts: texts,
             engine: activeEngine,
             elapsedMs: elapsedMs
         });
