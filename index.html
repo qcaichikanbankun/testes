@@ -455,7 +455,7 @@
         <button class="btn-unlock" onclick="unlock()">解除</button>
     </div>
 
-    <div id="start-overlay" onclick="startApp()">アイレポテスト版wait時間戻すこと！</div>
+    <div id="start-overlay" onclick="startApp()">タップして開始</div>
     
     <div id="status-display">READY</div>
     <div id="count-display" onclick="openCountModal()">クォーター未選択（合計 0）<span id="count-hint">修正</span></div>
@@ -830,7 +830,7 @@ function getReportEmail() {
 }
 
 const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbygIaJkKy_GaMmDm9NvJAKbLrmoQYD_f88XpRbPbs9fmbRGW-oYgxzI9WALxwZO9nm-aQ/exec";
-const SCAN_INTERVAL_MS = 3; // クールタイムＷＡＩＴ
+const SCAN_INTERVAL_MS = 3000; // クールタイムＷＡＩＴ
 const CROP_RATIO = 1.0;       // プレビュー正方形（1080×1080等）全体をそのまま解析対象
 const MAX_CROP_SIZE = 1080;   // 1080pは縮小せず等倍解析（4K等の超解像度のみ1080px上限）
 const MIN_SCAN_GAP_MS = 45;   // Worker解析完了後の最小インターバル（発熱・電池消費抑制）
